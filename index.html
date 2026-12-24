@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>طاولة AW الملكية 3D</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0e0a08" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -110,14 +114,86 @@
       background: #b91c1c !important; border-color: #fca5a5 !important; color: #fff !important;
       animation: recPulse 1.1s infinite;
     }
+
+    /* Player avatars */
+    .avatar-btn {
+      width: 34px; height: 34px; flex: 0 0 34px;
+      border-radius: 9999px;
+      border: 2px solid #f3d580;
+      background: radial-gradient(circle at 35% 28%, rgba(255,244,214,0.30), rgba(24,14,8,0.92));
+      box-shadow: 0 2px 10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.25);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 17px; line-height: 1;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    .avatar-btn:hover { transform: scale(1.06); }
+    .avatar-btn.p2 { border-color: #c9a24a; }
+    .avatar-cell {
+      font-size: 22px; line-height: 1; padding: 6px 0;
+      border-radius: 12px; border: 1px solid rgba(212,175,55,0.30);
+      background: rgba(34,21,14,0.85); transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .avatar-cell:hover { transform: scale(1.07); border-color: #f3d580; }
+    .avatar-cell.active { border-color: #f3d580; background: linear-gradient(180deg, rgba(164,122,30,0.55), rgba(92,62,12,0.75)); }
+
+    /* Automatic animated reactions (pin / joy / win / lose) */
+    .auto-emote-wrap { position: fixed; z-index: 46; pointer-events: none; transform: translateX(-50%); }
+    @keyframes autoEmoteRise {
+      0%   { opacity: 0; transform: translate(-50%, 14px) scale(0.35) rotate(-14deg); }
+      18%  { opacity: 1; transform: translate(-50%, -6px) scale(1.18) rotate(4deg); }
+      72%  { opacity: 1; transform: translate(-50%, -34px) scale(1.02) rotate(-3deg); }
+      100% { opacity: 0; transform: translate(-50%, -86px) scale(0.82) rotate(8deg); }
+    }
+    @keyframes autoEmoteBadge {
+      0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+      22%  { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+      78%  { opacity: 1; transform: translate(-50%, -2px) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+    }
+    .auto-emote-emoji {
+      position: absolute; left: 50%; top: 0;
+      animation: autoEmoteRise 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.55));
+    }
+    .auto-emote-badge {
+      position: absolute; left: 50%; top: 0; white-space: nowrap;
+      animation: autoEmoteBadge 2.1s ease forwards;
+      padding: 2px 10px; border-radius: 9999px;
+      background: linear-gradient(145deg, rgba(28,17,11,0.95), rgba(16,10,7,0.97));
+      border: 1px solid rgba(212,175,55,0.55);
+      color: #ffe6a6; font-weight: 800; font-size: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    }
+    @keyframes emoteFlash {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      25% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+    }
+    .auto-emote-flash {
+      position: fixed; left: 50%; top: 50%; z-index: 44; pointer-events: none;
+      font-size: 84px; line-height: 1;
+      animation: emoteFlash 1.15s ease-out forwards;
+      filter: drop-shadow(0 8px 26px rgba(0,0,0,0.7));
+    }
+
+    /* Compact lobby for short phone screens */
+    .lobby-compact { padding: 12px 14px !important; }
+    .lobby-compact .mt-4 { margin-top: 9px !important; }
+    .lobby-compact .mt-5 { margin-top: 11px !important; }
+    .lobby-compact #lobby-emblem svg { width: 84px !important; height: 84px !important; }
+    .lobby-compact .font-signature { font-size: 1.65rem !important; }
+    .lobby-compact .dark-btn { padding-top: 5px !important; padding-bottom: 5px !important; }
+    .lobby-compact #lobby-themes button > div { height: 16px !important; }
+    .lobby-compact #start-game-btn { padding-top: 8px !important; padding-bottom: 8px !important; }
   </style>
 </head>
 <body class="no-scroll">
   <canvas id="game-canvas"></canvas>
 
   <!-- Title / Lobby Overlay — Collector's Edition -->
-  <div id="lobby-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-black/50 via-black/45 to-black/65 backdrop-blur-sm">
-    <div class="royal-panel rounded-[2rem] w-full max-w-md p-6 sm:p-7 text-center relative overflow-hidden border-amber-300/60 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+  <div id="lobby-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-black/50 via-black/45 to-black/65 backdrop-blur-sm overflow-y-auto">
+    <div class="royal-panel rounded-[2rem] w-full max-w-md my-auto p-6 sm:p-7 text-center relative overflow-hidden border-amber-300/60 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
       <!-- Subtle gold corner filigree accents -->
       <div class="absolute top-2.5 right-2.5 w-7 h-7 border-t-2 border-r-2 border-amber-300/60 rounded-tr-xl pointer-events-none"></div>
       <div class="absolute top-2.5 left-2.5 w-7 h-7 border-t-2 border-l-2 border-amber-300/60 rounded-tl-xl pointer-events-none"></div>
@@ -126,7 +202,7 @@
       <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl pointer-events-none"></div>
 
       <!-- Bespoke AW Royal Emblem Logo -->
-      <div class="inline-flex flex-col items-center mb-2 animate-float relative">
+      <div class="inline-flex flex-col items-center mb-2 animate-float relative" id="lobby-emblem">
         <svg width="118" height="118" viewBox="0 0 120 120" class="drop-shadow-[0_6px_18px_rgba(212,175,55,0.45)]">
           <defs>
             <linearGradient id="awGoldRing" x1="0" y1="0" x2="1" y2="1">
@@ -193,10 +269,29 @@
         </div>
       </div>
 
+      <!-- AI Level Selector -->
+      <div id="ai-level-wrap" class="mt-4 text-right">
+        <div class="text-xs text-amber-200/80 mb-1.5 font-semibold">مستوى الكمبيوتر</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="ai-easy-btn" class="dark-btn rounded-xl py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
+            <span>سهل</span>
+            <span class="text-[9px] font-normal text-amber-200/60">هدوم</span>
+          </button>
+          <button id="ai-normal-btn" class="dark-btn active rounded-xl py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
+            <span>عادي</span>
+            <span class="text-[9px] font-normal text-amber-200/60">متوازن</span>
+          </button>
+          <button id="ai-hard-btn" class="dark-btn rounded-xl py-2 px-2 text-xs font-bold flex flex-col items-center gap-0.5">
+            <span>صعب</span>
+            <span class="text-[9px] font-normal text-amber-200/60">بيحسب كل حاجة</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Board Theme Selector -->
       <div class="mt-4 text-right">
-        <div class="text-xs text-amber-200/80 mb-1.5 font-semibold">تصميم الطاولة</div>
-        <div id="lobby-themes" class="grid grid-cols-6 gap-1.5"></div>
+        <div class="text-xs text-amber-200/80 mb-1.5 font-semibold">تصميم الطاولة <span class="text-amber-200/50 font-normal">(10 تصميمات)</span></div>
+        <div id="lobby-themes" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
       <!-- Start Button -->
@@ -238,7 +333,7 @@
   <div id="hud-top" class="fixed top-3 inset-x-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
     <!-- Player 1 -->
     <div id="p1-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
-      <div class="w-7 h-7 rounded-full border-2 border-amber-300 bg-gradient-to-br from-[#faf2df] to-[#c9b287] shadow"></div>
+      <button id="p1-avatar" type="button" class="avatar-btn" title="غيّر صورة اللاعب">👑</button>
       <div class="leading-tight">
         <div class="text-xs font-bold text-amber-100" id="p1-label">أنت (العاج)</div>
         <div class="text-[11px] text-amber-200/80">خارج: <span id="p1-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p1-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p1">3</span></div>
@@ -264,7 +359,7 @@
         <div class="text-xs font-bold text-amber-100" id="p2-label">الكمبيوتر (الأوبسيديان)</div>
         <div class="text-[11px] text-amber-200/80">خارج: <span id="p2-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p2-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p2">3</span></div>
       </div>
-      <div class="w-7 h-7 rounded-full border-2 border-amber-400 bg-gradient-to-br from-[#35302e] to-[#0f0c0b] shadow"></div>
+      <button id="p2-avatar" type="button" class="avatar-btn p2" title="غيّر صورة اللاعب">🎲</button>
     </div>
   </div>
 
@@ -299,6 +394,16 @@
     </div>
   </div>
 
+  <!-- Player Avatar Picker -->
+  <div id="avatar-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="royal-panel rounded-3xl w-full max-w-sm p-5 text-center">
+      <h3 class="text-base font-bold gold-text mb-1">صورة اللاعب</h3>
+      <p id="avatar-modal-sub" class="text-[11px] text-amber-200/70 mb-3">اختر صورة للاعب العاج</p>
+      <div id="avatar-grid" class="grid grid-cols-5 gap-2 mb-4"></div>
+      <button id="close-avatar-btn" class="dark-btn w-full py-2 rounded-xl text-xs font-bold">إغلاق</button>
+    </div>
+  </div>
+
   <!-- Rules Modal -->
   <div id="rules-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
     <div class="royal-panel rounded-3xl w-full max-w-md p-6 text-right">
@@ -311,6 +416,10 @@
         <div>
           <span class="font-bold text-amber-300">طاولة 31 (المصرية):</span>
           كل لاعب يبدأ بـ 15 حجر في أول خانة. مفيش ضرب ولا حبس؛ أي خانة فيها حجر واحد أو أكتر للخصم مقفولة تماماً ولا يمكنك النزول عليها. الفائز أول من يوصّل حجارته لبيته الأخير ويخرّج الـ 15 حجر.
+        </div>
+        <div>
+          <span class="font-bold text-amber-300">حساب النقاط:</span>
+          في 31 الجولة بتساوي عدد أحجار الخصم اللي لسه ما خرجتش (من 1 لـ 15)، وأول واحد يوصل 31 يكسب الماتش. لو الخصم ما خرجش ولا حجر خالص، دي <b>خشب 15–0</b> وبتساوي 15 نقطة كاملة. وفي المحبوسة الفوز العادي نقطة، والمارس (الخصم ما خرجش ولا حجر) نقطتين، والماتش لـ 3 نقط.
         </div>
         <div>
           <span class="font-bold text-amber-300">الدبل والجمع:</span>
@@ -605,7 +714,10 @@
       openingStage: null, // 'p1' | 'p2' | null
       openingVals: { 1: null, 2: null },
       matchScore: { 1: 0, 2: 0 },
-      matchOver: false
+      matchOver: false,
+      aiLevel: 'normal',            // 'easy' | 'normal' | 'hard'
+      avatar: { 1: '👑', 2: '🎲' },  // player pictures (emoji avatars)
+      aiQueue: []                    // remaining moves of the AI's chosen turn
     };
 
     function cloneStateSnap() {
@@ -639,6 +751,7 @@
       state.selectedPoint = null;
       state.legalMoves = [];
       state.turnHistory = [];
+      state.aiQueue = [];
       state.turn = 1;
       state.phase = 'playing';
       updateHUD();
@@ -1211,11 +1324,11 @@
 
     // Bear-off Tray Hit Meshes + Highlight Rings
     const bearOffHitP1 = new THREE.Mesh(
-      new THREE.PlaneGeometry(TRAY_W, BOARD_D - 0.8),
+      new THREE.PlaneGeometry(TRAY_W, (BOARD_D - 0.8) / 2),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     bearOffHitP1.rotation.x = -Math.PI / 2;
-    bearOffHitP1.position.set(trayXRight, 0.25, 0);
+    bearOffHitP1.position.set(trayXRight, 0.25, (BOARD_D - 0.8) / 4);
     bearOffHitP1.userData = { type: 'off', player: 1 };
     scene.add(bearOffHitP1);
 
@@ -1229,11 +1342,11 @@
     scene.add(bearOffGlowP1);
 
     const bearOffHitP2 = new THREE.Mesh(
-      new THREE.PlaneGeometry(TRAY_W, BOARD_D - 0.8),
+      new THREE.PlaneGeometry(TRAY_W, (BOARD_D - 0.8) / 2),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     bearOffHitP2.rotation.x = -Math.PI / 2;
-    bearOffHitP2.position.set(trayXLeft, 0.25, 0);
+    bearOffHitP2.position.set(trayXRight, 0.25, -(BOARD_D - 0.8) / 4);
     bearOffHitP2.userData = { type: 'off', player: 2 };
     scene.add(bearOffHitP2);
 
@@ -1264,7 +1377,7 @@
       new THREE.MeshBasicMaterial({ map: trayTexP1 })
     );
     trayPlaqueP1.rotation.x = -Math.PI / 2;
-    trayPlaqueP1.position.set(trayXRight, 0.165, -0.35);
+    trayPlaqueP1.position.set(trayXRight, 0.165, 0.62);
     scene.add(trayPlaqueP1);
 
     const trayCanvasP2 = makeTrayCounterCanvas(0, '/ 15');
@@ -1274,7 +1387,7 @@
       new THREE.MeshBasicMaterial({ map: trayTexP2 })
     );
     trayPlaqueP2.rotation.x = -Math.PI / 2;
-    trayPlaqueP2.position.set(trayXLeft, 0.165, 0.35);
+    trayPlaqueP2.position.set(trayXRight, 0.165, -0.62);
     scene.add(trayPlaqueP2);
 
     function drawTrayCount(player, count) {
@@ -1302,7 +1415,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffde6a, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
     );
     bearOffGlowP2.rotation.x = -Math.PI / 2;
-    bearOffGlowP2.position.set(trayXLeft, 0.18, -2.7);
+    bearOffGlowP2.position.set(trayXRight, 0.18, -2.7);
     bearOffGlowP2.visible = false;
     scene.add(bearOffGlowP2);
 
@@ -1355,7 +1468,8 @@
 
     // Crisp non-overlapping tray stack: 5 clearly spaced rows × 3 layers = 15 visible checkers!
     function getBearOffPos(player, offIdx) {
-      const tx = player === 1 ? trayXRight : trayXLeft;
+      // Both players eat from the right-hand side: ivory bottom-right, obsidian top-right
+      const tx = trayXRight;
       const startZ = player === 1 ? 5.25 : -5.25;
       const dir = player === 1 ? -1 : 1;
       const layer = Math.floor(offIdx / 5);
@@ -1622,6 +1736,7 @@
       state.rolling = true;
       state.selectedPoint = null;
       state.turnHistory = [];
+      state.aiQueue = [];
       triggerDice3D(d1, d2, state.turn);
       updateHUD();
 
@@ -1636,6 +1751,7 @@
           state.dice = [d1, d1, d1, d1];
           state.diceDisplay = [1, 2, 3, 4].map(() => ({ val: d1, used: false }));
           showToast(DOUBLE_NAMES[d1]);
+          if (d1 >= 5) setTimeout(() => autoEmote('joy', state.turn), 500);
         } else {
           state.dice = [d1, d2];
           state.diceDisplay = [{ val: d1, used: false }, { val: d2, used: false }];
@@ -1690,7 +1806,11 @@
         dest.push(checker);
       }
 
-      if (pinned) showToast('حبست حجر الخصم!');
+      if (pinned) {
+        showToast('حبست حجر الخصم!');
+        autoEmote('pin', mover);
+        setTimeout(() => autoEmote('pinned', mover === 1 ? 2 : 1), 420);
+      }
 
       state.selectedPoint = null;
       state.animating = true;
@@ -1729,6 +1849,7 @@
       state.diceDisplay = [];
       state.selectedPoint = null;
       state.turnHistory = [];
+      state.aiQueue = [];
       updateHUD();
       updateHighlights();
 
@@ -1749,6 +1870,7 @@
       const target = getMatchTarget();
       let ptsEarned = 1;
       let bonusNote = '';
+      let isKhash = false;
 
       if (state.rule === 'mahbousa') {
         // Mahbousa: 1 pt normal win, 2 pts if opponent bore off 0 checkers (مارس) or instant trap (مسك الحجر)
@@ -1756,15 +1878,23 @@
         ptsEarned = isMars ? 2 : 1;
         bonusNote = isMars ? ' (نقطتين — الخصم مأكلش!)' : ' (+1 نقطة)';
       } else {
-        // Tawla 31: winner earns the number of checkers opponent still has left on the board, playing to 31!
-        ptsEarned = Math.max(1, 15 - state.borneOff[loser]);
-        bonusNote = ` (+${ptsEarned} نقطة — متبقي للخصم ${ptsEarned} حجر)`;
+        // Tawla 31: the round is worth the loser's remaining checkers (1..15), playing to 31.
+        // Loser with all 15 still on the board = خشب 15–0, the full 15 points.
+        const remaining = Math.max(0, 15 - state.borneOff[loser]);
+        isKhash = remaining === 15;
+        ptsEarned = Math.max(1, remaining);
+        bonusNote = isKhash
+          ? ' — خشب 15–0! 15 نقطة كاملة'
+          : ` (+${ptsEarned} نقطة — متبقي للخصم ${ptsEarned} حجر)`;
       }
 
       state.matchScore[winner] += ptsEarned;
       state.matchOver = state.matchScore[winner] >= target;
       updateHUD();
       sound.chime(state.matchOver ? [523, 659, 784, 1046] : [523, 659, 784]);
+      if (isKhash) showToast('خشب 15–0! 🔥 الخصم ما خرجش ولا حجر', 2400);
+      autoEmote('win', winner);
+      setTimeout(() => autoEmote('lose', loser), 700);
 
       const modal = document.getElementById('win-modal');
       const title = document.getElementById('win-title');
@@ -1775,7 +1905,7 @@
 
       if (state.matchOver) {
         title.textContent = state.rule === 't31'
-          ? `فاز ${wName} بفورة 31!`
+          ? (isKhash ? `فاز ${wName} بالخشب 15–0 (${state.matchScore[winner]}/31)!` : `فاز ${wName} بفورة 31!`)
           : `فاز ${wName} بالمباراة (${state.matchScore[winner]}/3)!`;
         rematchBtn.textContent = state.rule === 't31' ? 'فورة جديدة' : 'مباراة جديدة';
       } else {
@@ -1820,11 +1950,131 @@
       if (state.phase !== 'playing' || state.turn !== 2 || state.animating) return;
       const moves = getAllLegalMoves(2);
       if (!moves.length) {
+        state.aiQueue = [];
         endTurn();
         return;
       }
+
+      // Easy: picks any legal move at random (still honours the forced-dice rule)
+      if (state.aiLevel === 'easy') {
+        state.aiQueue = [];
+        applyMove(moves[Math.floor(Math.random() * moves.length)], false);
+        return;
+      }
+
+      // Hard: plans the whole turn, then plays it move by move
+      if (state.aiLevel === 'hard') {
+        if (!state.aiQueue || !state.aiQueue.length) state.aiQueue = chooseAITurn(2);
+        const next = state.aiQueue.shift();
+        const legal = next ? moves.find(m => m.from === next.from && m.to === next.to && m.die === next.die) : null;
+        if (legal) {
+          applyMove(legal, false);
+          return;
+        }
+        state.aiQueue = [];
+      }
+
+      // Normal: greedy one move at a time
       moves.sort((a, b) => scoreAIMove(b) - scoreAIMove(a));
       applyMove(moves[0], false);
+    }
+
+    // ==================== HARD AI: POSITION EVALUATION ====================
+    function evalAIPosition(pts, off, player) {
+      const opp = player === 1 ? 2 : 1;
+      let myPip = 0, oppPip = 0;
+      let myBlots = 0, oppBlots = 0, myPinned = 0, oppPinned = 0;
+      let myMadeHome = 0, myStartLeft = 0, oppStartLeft = 0;
+      const myStart = player === 1 ? 23 : 0;
+      const oppStart = opp === 1 ? 23 : 0;
+
+      for (let i = 0; i < 24; i++) {
+        const st = pts[i];
+        if (!st.length) continue;
+        const mine = st.filter(c => c === player).length;
+        const theirs = st.length - mine;
+        if (mine) {
+          myPip += (player === 1 ? i + 1 : 24 - i) * mine;
+          if (st.length === 1) myBlots++;
+          if (st[st.length - 1] !== player) myPinned += mine;
+          if (isHomeBoard(player, i) && st[st.length - 1] === player && mine >= 2) myMadeHome++;
+          if (i === myStart) myStartLeft += mine;
+        }
+        if (theirs) {
+          oppPip += (opp === 1 ? i + 1 : 24 - i) * theirs;
+          if (st.length === 1) oppBlots++;
+          if (st[st.length - 1] !== opp) oppPinned += theirs;
+          if (i === oppStart) oppStartLeft += theirs;
+        }
+      }
+
+      let score = 0;
+      score -= (myPip - oppPip) * 0.32;
+      score += (off[player] - off[opp]) * 11;
+
+      if (state.rule === 'mahbousa') {
+        score -= myBlots * 7;        // lone checkers can be pinned
+        score += oppBlots * 3;       // targets to pin
+        score += oppPinned * 9;      // buried opponent checkers cannot move
+        score -= myPinned * 9;
+        const st = pts[oppStart];
+        const oppOnStart = st.filter(c => c === opp).length;
+        if (oppOnStart === 1 && st[0] === opp && st[st.length - 1] === player) score += 100000; // مسك الحجر
+      } else {
+        score += myMadeHome * 4;     // blocked home points slow the opponent
+        score += oppPinned * 2;
+        score -= myStartLeft * 7;    // the start corner has to be cleared
+        score -= oppStartLeft * 1.5;
+      }
+
+      if (off[player] >= 15) score += 100000;
+      if (off[opp] >= 15) score -= 100000;
+      return score;
+    }
+
+    // Every maximal turn (all dice that can be played, are played), with beam pruning
+    function enumerateAITurns(player) {
+      let frontier = [{ pts: state.points, off: { 1: state.borneOff[1], 2: state.borneOff[2] }, rem: state.dice.slice(), seq: [] }];
+      const complete = [];
+      let guard = 0;
+
+      while (frontier.length && guard++ < 24) {
+        const next = [];
+        for (const node of frontier) {
+          const unique = [...new Set(node.rem)];
+          let any = false;
+          for (const d of unique) {
+            const ms = computeRawMovesForState(node.pts, player, d);
+            for (const m of ms) {
+              any = true;
+              const nd = node.rem.slice();
+              nd.splice(nd.indexOf(d), 1);
+              const { pts, off } = applyMoveToTemp(node.pts, node.off, player, m);
+              const child = { pts, off, rem: nd, seq: node.seq.concat([m]) };
+              if (!nd.length) complete.push(child);
+              else next.push(child);
+            }
+          }
+          if (!any) complete.push(node);
+        }
+        next.sort((a, b) => evalAIPosition(b.pts, b.off, player) - evalAIPosition(a.pts, a.off, player));
+        frontier = next.slice(0, 64);
+      }
+
+      if (!complete.length) complete.push({ pts: state.points, off: state.borneOff, seq: [] });
+      return complete;
+    }
+
+    function chooseAITurn(player) {
+      const complete = enumerateAITurns(player);
+      const maxLen = complete.reduce((m, c) => Math.max(m, c.seq.length), 0);
+      const pool = complete.filter(c => c.seq.length === maxLen);
+      let best = null, bestScore = -Infinity;
+      for (const c of pool) {
+        const sc = evalAIPosition(c.pts, c.off, player);
+        if (sc > bestScore) { bestScore = sc; best = c; }
+      }
+      return best ? best.seq : [];
     }
 
     // ==================== INTERACTION (RAYCAST + ORBIT) ====================
@@ -1930,6 +2180,144 @@
       document.getElementById('online-modal').classList.remove('hidden');
       document.getElementById('online-modal').classList.add('flex');
     });
+
+    // ==================== AI DIFFICULTY ====================
+    const aiEasyBtn = document.getElementById('ai-easy-btn');
+    const aiNormalBtn = document.getElementById('ai-normal-btn');
+    const aiHardBtn = document.getElementById('ai-hard-btn');
+
+    function setAILevel(level, silent = false) {
+      state.aiLevel = level;
+      state.aiQueue = [];
+      [[aiEasyBtn, 'easy'], [aiNormalBtn, 'normal'], [aiHardBtn, 'hard']].forEach(([btn, lv]) => {
+        if (btn) btn.classList.toggle('active', lv === level);
+      });
+      if (!silent) saveSessionState();
+    }
+    [['easy', aiEasyBtn], ['normal', aiNormalBtn], ['hard', aiHardBtn]].forEach(([lv, btn]) => {
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        sound.init();
+        sound.woodClack(1.2, 0.07);
+        setAILevel(lv);
+      });
+    });
+    setAILevel('normal', true);
+
+    // ==================== PLAYER AVATARS ====================
+    const AVATAR_CHOICES = ['👑', '🎲', '🦅', '🦁', '🐎', '🦂', '☕', '🐈\u200d⬛', '🧿', '🌙', '⚜️', '🏺', '🐘', '⚔️', '🕌'];
+    let avatarEditing = 1;
+
+    function renderAvatars() {
+      const a1 = document.getElementById('p1-avatar');
+      const a2 = document.getElementById('p2-avatar');
+      if (a1) a1.textContent = state.avatar[1];
+      if (a2) a2.textContent = state.avatar[2];
+    }
+
+    function renderAvatarGrid() {
+      const grid = document.getElementById('avatar-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      AVATAR_CHOICES.forEach(em => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'avatar-cell' + (state.avatar[avatarEditing] === em ? ' active' : '');
+        btn.textContent = em;
+        btn.addEventListener('click', () => {
+          state.avatar[avatarEditing] = em;
+          renderAvatars();
+          renderAvatarGrid();
+          saveSessionState();
+          sound.woodClack(1.4, 0.07);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function openAvatarPicker(player) {
+      sound.init();
+      avatarEditing = player;
+      const sub = document.getElementById('avatar-modal-sub');
+      if (sub) sub.textContent = player === 1 ? 'اختر صورة للاعب العاج' : 'اختر صورة للاعب الأوبسيديان';
+      renderAvatarGrid();
+      document.getElementById('avatar-modal').classList.remove('hidden');
+      document.getElementById('avatar-modal').classList.add('flex');
+    }
+
+    document.getElementById('p1-avatar').addEventListener('click', () => openAvatarPicker(1));
+    document.getElementById('p2-avatar').addEventListener('click', () => openAvatarPicker(2));
+    document.getElementById('close-avatar-btn').addEventListener('click', () => {
+      document.getElementById('avatar-modal').classList.add('hidden');
+      document.getElementById('avatar-modal').classList.remove('flex');
+    });
+    renderAvatars();
+
+    // ==================== AUTOMATIC ANIMATED REACTIONS ====================
+    const AUTO_EMOTES = {
+      pin:    { emojis: ['🔒', '😈', '👑'], label: 'حبس!', big: '🔒' },
+      pinned: { emojis: ['😤', '🔒', '😩'], label: 'اتحبس!', big: '😤' },
+      joy:    { emojis: ['🎉', '🔥', '👏', '😄', '✨'], label: 'يا جامد!', big: '🎉' },
+      win:    { emojis: ['👑', '🏆', '🎉', '✨'], label: 'مبروك!', big: '👑' },
+      lose:   { emojis: ['😭', '💔', '😩'], label: 'خسارة', big: '😭' }
+    };
+    const emoteCooldown = {};
+
+    function autoEmote(kind, player) {
+      const cfg = AUTO_EMOTES[kind];
+      if (!cfg) return;
+      const now = Date.now();
+      if (emoteCooldown[kind] && now - emoteCooldown[kind] < 1500) return;
+      emoteCooldown[kind] = now;
+
+      const centered = (kind === 'joy' || kind === 'win' || kind === 'lose');
+      let left = window.innerWidth / 2;
+      let top = window.innerHeight * 0.44;
+      if (!centered) {
+        const card = document.getElementById(player === 1 ? 'p1-card' : 'p2-card');
+        if (card) {
+          const r = card.getBoundingClientRect();
+          left = r.left + r.width / 2;
+          top = r.bottom + 8;
+        }
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'auto-emote-wrap';
+      wrap.style.left = left + 'px';
+      wrap.style.top = top + 'px';
+
+      cfg.emojis.forEach((e, i) => {
+        const s = document.createElement('span');
+        s.className = 'auto-emote-emoji';
+        s.textContent = e;
+        s.style.fontSize = (i === 0 ? 32 : 21) + 'px';
+        s.style.marginLeft = ((i - (cfg.emojis.length - 1) / 2) * 27) + 'px';
+        s.style.animationDelay = (i * 90) + 'ms';
+        wrap.appendChild(s);
+      });
+
+      const badge = document.createElement('span');
+      badge.className = 'auto-emote-badge';
+      badge.textContent = cfg.label;
+      badge.style.marginTop = '38px';
+      badge.style.animationDelay = '70ms';
+      wrap.appendChild(badge);
+
+      document.getElementById('reaction-layer').appendChild(wrap);
+      setTimeout(() => wrap.remove(), 2500);
+
+      if (centered) {
+        const flash = document.createElement('div');
+        flash.className = 'auto-emote-flash';
+        flash.textContent = cfg.big;
+        document.body.appendChild(flash);
+        setTimeout(() => flash.remove(), 1250);
+        sound.chime(kind === 'win' ? [523, 659, 784, 1046] : (kind === 'lose' ? [392, 311] : [587, 784]));
+      } else {
+        sound.chime(kind === 'pin' ? [392, 587] : [523, 392]);
+      }
+    }
 
     // Online Cross-Device Multiplayer (PeerJS WebRTC + BroadcastChannel fallback for local tabs)
     let activePeer = null;
@@ -2763,6 +3151,120 @@ ${link}`
           }
           ctx.restore();
         });
+      } else if (designId === 'crystal') {
+        // Faceted crystal: icy gradient, prism shards, silver filigree
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#d6e9f8'); g.addColorStop(0.45, '#93b8d6'); g.addColorStop(1, '#5f86ab');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 90; i++) {
+          const x = Math.random() * W, y = Math.random() * H, r = 30 + Math.random() * 90;
+          ctx.beginPath();
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x + r * 0.62, y);
+          ctx.lineTo(x, y + r * 0.75);
+          ctx.lineTo(x - r * 0.55, y + r * 0.1);
+          ctx.closePath();
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.17)' : (i % 3 === 1 ? 'rgba(120,165,205,0.14)' : 'rgba(28,58,96,0.10)');
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 1; ctx.stroke();
+        }
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.save(); ctx.translate(cx, H * 0.5);
+          ctx.strokeStyle = 'rgba(240,248,255,0.78)'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(0, 0, 98, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+          for (let k = 0; k < 8; k++) {
+            ctx.save(); ctx.rotate(k * Math.PI / 4);
+            ctx.beginPath(); ctx.moveTo(0, -74); ctx.lineTo(10, 0); ctx.lineTo(0, 74); ctx.lineTo(-10, 0); ctx.closePath();
+            ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        });
+      } else if (designId === 'noir_gold') {
+        // Near-black lacquer, gold pinstripes and gold arabesque rosettes
+        ctx.fillStyle = '#0b0b0d'; ctx.fillRect(0, 0, W, H);
+        const sheen = ctx.createLinearGradient(0, 0, W, H);
+        sheen.addColorStop(0, 'rgba(60,44,18,0.35)'); sheen.addColorStop(0.5, 'rgba(0,0,0,0)'); sheen.addColorStop(1, 'rgba(60,44,18,0.28)');
+        ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H);
+        for (let y = 23; y < H; y += 46) {
+          ctx.strokeStyle = 'rgba(212,175,55,0.20)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.save(); ctx.translate(cx, H * 0.5);
+          ctx.strokeStyle = 'rgba(226,192,96,0.62)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 92, 0, Math.PI * 2); ctx.stroke();
+          for (let r = 0; r < 12; r++) {
+            ctx.save(); ctx.rotate(r * Math.PI / 6);
+            ctx.beginPath(); ctx.ellipse(0, 52, 11, 32, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+          ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        });
+      } else if (designId === 'turquoise') {
+        // Turquoise enamel tiles with a gold eight-point star lattice
+        ctx.fillStyle = '#e3d6bb'; ctx.fillRect(0, 0, W, H);
+        const step = 76;
+        for (let y = 0; y < H + step; y += step) {
+          for (let x = 0; x < W + step; x += step) {
+            ctx.save(); ctx.translate(x, y);
+            ctx.strokeStyle = 'rgba(12,90,90,0.30)'; ctx.lineWidth = 1.2;
+            ctx.strokeRect(-step / 2, -step / 2, step, step);
+            ctx.fillStyle = ((x + y) / step) % 2 === 0 ? 'rgba(12,110,110,0.20)' : 'rgba(90,70,30,0.08)';
+            for (let k = 0; k < 2; k++) {
+              ctx.save(); ctx.rotate(k * Math.PI / 4);
+              ctx.fillRect(-11, -11, 22, 22);
+              ctx.restore();
+            }
+            ctx.fillStyle = 'rgba(12,110,110,0.55)';
+            ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(5, 0); ctx.lineTo(0, 5); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+        }
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.save(); ctx.translate(cx, H * 0.5);
+          ctx.strokeStyle = 'rgba(10,120,120,0.55)'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.stroke();
+          for (let k = 0; k < 16; k++) {
+            ctx.save(); ctx.rotate(k * Math.PI / 8);
+            ctx.beginPath(); ctx.moveTo(0, -92); ctx.lineTo(7, -70); ctx.lineTo(0, -50); ctx.lineTo(-7, -70); ctx.closePath();
+            ctx.fillStyle = 'rgba(10,110,110,0.40)'; ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        });
+      } else if (designId === 'rose_royal') {
+        // Deep rose silk with gold damask scrolls
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#1c0409'); g.addColorStop(0.5, '#26060e'); g.addColorStop(1, '#150306');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 26; i++) {
+          const cx = (i % 6) * (W / 6) + W / 12;
+          const cy = Math.floor(i / 6) * (H / 5) + H / 10;
+          ctx.save(); ctx.translate(cx, cy);
+          ctx.strokeStyle = 'rgba(240,205,122,0.26)'; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-46, 0);
+          ctx.bezierCurveTo(-20, -34, 20, -34, 46, 0);
+          ctx.bezierCurveTo(20, 34, -20, 34, -46, 0);
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.save(); ctx.translate(cx, H * 0.5);
+          ctx.strokeStyle = 'rgba(250,225,160,0.55)'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, 90, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.stroke();
+          for (let k = 0; k < 12; k++) {
+            ctx.save(); ctx.rotate(k * Math.PI / 6);
+            ctx.beginPath(); ctx.ellipse(0, 46, 9, 24, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+        });
       } else {
         // Classic Egyptian Coffeehouse Wood + Double Checkered Border Strip
         ctx.fillStyle = '#a67142';
@@ -2816,6 +3318,37 @@ ${link}`
         ctx.lineWidth = 5;
         ctx.setLineDash([14, 6]);
         ctx.strokeRect(6, 12, 500, 104);
+      } else if (designId === 'crystal') {
+        const g = ctx.createLinearGradient(0, 0, 512, 0);
+        g.addColorStop(0, '#cfd9e4'); g.addColorStop(0.5, '#f2f7fc'); g.addColorStop(1, '#b9c6d4');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = 'rgba(70,90,115,0.55)'; ctx.lineWidth = 3;
+        ctx.strokeRect(6, 10, 500, 108);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(12, 16, 488, 96);
+      } else if (designId === 'noir_gold') {
+        ctx.fillStyle = '#08080a'; ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 2;
+        ctx.strokeRect(10, 14, 492, 100);
+        ctx.strokeStyle = 'rgba(212,175,55,0.45)'; ctx.lineWidth = 1;
+        ctx.strokeRect(18, 22, 476, 84);
+      } else if (designId === 'turquoise') {
+        ctx.fillStyle = '#0b4448'; ctx.fillRect(0, 0, 512, 128);
+        for (let x = 0; x < 512; x += 32) {
+          ctx.fillStyle = (x / 32) % 2 === 0 ? '#0a7c7c' : '#0b4448';
+          ctx.fillRect(x, 4, 32, 12);
+          ctx.fillRect(x, 112, 32, 12);
+        }
+        ctx.strokeStyle = 'rgba(10,120,120,0.7)'; ctx.lineWidth = 2;
+        ctx.strokeRect(8, 22, 496, 84);
+      } else if (designId === 'rose_royal') {
+        ctx.fillStyle = '#3d0f22'; ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#f0cd7a'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(8, 12, 496, 104);
+        for (let x = 24; x < 512; x += 48) {
+          ctx.fillStyle = 'rgba(240,205,122,0.75)';
+          ctx.beginPath(); ctx.moveTo(x, 64 - 8); ctx.lineTo(x + 8, 64); ctx.lineTo(x, 64 + 8); ctx.lineTo(x - 8, 64); ctx.closePath(); ctx.fill();
+        }
       } else if (designId === 'egyptian') {
         ctx.fillStyle = '#472812';
         ctx.fillRect(0, 0, 512, 128);
@@ -2884,6 +3417,42 @@ ${link}`
         swatch: ['#f3e2be', '#5e2f12'],
         ptA: 0xf3e2be, ptB: 0x5e2f12, metal: 0xe3b259, badgeBg: '#4d2810', bg: 0x453020,
         roughFloor: 0.42, metalFloor: 0.05
+      },
+      {
+        id: 'crystal',
+        name: 'كريستال ملكي',
+        desc: 'كريستال أزرق وفضة لامعة',
+        swatch: ['#eaf6ff', '#050f1d'],
+        ptA: 0xeaf6ff, ptB: 0x050f1d, metal: 0xdbe8f4, badgeBg: '#16304f', bg: 0x0b1524,
+        tableTint: 0x8fa4b8,
+        roughFloor: 0.07, metalFloor: 0.48
+      },
+      {
+        id: 'noir_gold',
+        name: 'ليل وذهب',
+        desc: 'أسود فاحم وخطوط ذهب',
+        swatch: ['#f6e2b0', '#0b0b0d'],
+        ptA: 0xf6e2b0, ptB: 0x0b0b0d, metal: 0xf2d071, badgeBg: '#141013', bg: 0x090909,
+        tableTint: 0x4a4038,
+        roughFloor: 0.22, metalFloor: 0.36
+      },
+      {
+        id: 'turquoise',
+        name: 'فيروز مصري',
+        desc: 'فيروز ومينا ذهبية',
+        swatch: ['#f3ead3', '#021a1c'],
+        ptA: 0xf3ead3, ptB: 0x021a1c, metal: 0xd9b45f, badgeBg: '#0d4f53', bg: 0x10302f,
+        tableTint: 0x9fb0a8,
+        roughFloor: 0.30, metalFloor: 0.16
+      },
+      {
+        id: 'rose_royal',
+        name: 'ورد ملكي',
+        desc: 'ورد عنابي وخطوط ذهب',
+        swatch: ['#fdf2f2', '#1a0409'],
+        ptA: 0xf9efe4, ptB: 0x1a0409, metal: 0xf0cd7a, badgeBg: '#4a1428', bg: 0x2a1220,
+        tableTint: 0x8f7580,
+        roughFloor: 0.30, metalFloor: 0.15
       }
     ];
     let currentThemeId = 'royal';
@@ -2902,6 +3471,7 @@ ${link}`
       matPearl.color.setHex(t.ptA);
       matBurgundy.color.setHex(t.ptB);
       matGold.color.setHex(t.metal);
+      matMarble.color.setHex(t.tableTint || 0xffffff);
       awBarMat.map = makeAWBadgeTexture(t.badgeBg, true);
       awBarMat.needsUpdate = true;
       awSideMat.map = makeAWBadgeTexture(t.badgeBg, false);
@@ -2979,6 +3549,8 @@ ${link}`
           openingVals: state.openingVals,
           matchScore: state.matchScore,
           matchOver: state.matchOver,
+          aiLevel: state.aiLevel,
+          avatar: state.avatar,
           theme: currentThemeId
         };
         const json = JSON.stringify(snap);
@@ -3010,6 +3582,9 @@ ${link}`
         state.openingVals = snap.openingVals || { 1: null, 2: null };
         state.matchScore = snap.matchScore || { 1: 0, 2: 0 };
         state.matchOver = Boolean(snap.matchOver);
+        if (snap.aiLevel === 'easy' || snap.aiLevel === 'normal' || snap.aiLevel === 'hard') setAILevel(snap.aiLevel, true);
+        if (snap.avatar && snap.avatar[1] && snap.avatar[2]) { state.avatar = snap.avatar; renderAvatars(); }
+        state.aiQueue = [];
         if (snap.theme) applyBoardTheme(snap.theme);
         document.getElementById('lobby-overlay').classList.add('hidden');
         document.getElementById('hud-top').classList.remove('hidden');
@@ -3047,6 +3622,15 @@ ${link}`
     });
 
     renderThemePickers();
+
+    // Compact the lobby on short phone screens so the Start button stays visible
+    function applyLobbyCompact() {
+      const panel = document.querySelector('#lobby-overlay > div');
+      if (!panel) return;
+      panel.classList.toggle('lobby-compact', window.innerHeight < 740);
+    }
+    applyLobbyCompact();
+    window.addEventListener('resize', applyLobbyCompact);
 
     // ==================== RESIZE & MAIN LOOP ====================
     function onResize() {

@@ -3,7 +3,7 @@
   "short_name": "AW Tawla",
   "start_url": "./index.html",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#2a180d",
   "theme_color": "#2a180d",
   "icons": [
