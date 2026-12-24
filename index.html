@@ -177,6 +177,21 @@
       filter: drop-shadow(0 8px 26px rgba(0,0,0,0.7));
     }
 
+    /* Soft scrims so the table fades into the HUD instead of showing empty bands */
+    .hud-scrim { position: fixed; left: 0; right: 0; pointer-events: none; z-index: 15; }
+    .hud-scrim-top {
+      top: 0; height: 148px;
+      background: linear-gradient(180deg, rgba(12,8,6,0.94) 0%, rgba(12,8,6,0.78) 46%, rgba(12,8,6,0) 100%);
+    }
+    .hud-scrim-bottom {
+      bottom: 0; height: 128px;
+      background: linear-gradient(0deg, rgba(12,8,6,0.94) 0%, rgba(12,8,6,0.62) 55%, rgba(12,8,6,0) 100%);
+    }
+    @media (orientation: landscape) {
+      .hud-scrim-top { height: 96px; }
+      .hud-scrim-bottom { height: 92px; }
+    }
+
     /* Compact lobby for short phone screens */
     .lobby-compact { padding: 12px 14px !important; }
     .lobby-compact .mt-4 { margin-top: 9px !important; }
@@ -190,6 +205,8 @@
 </head>
 <body class="no-scroll">
   <canvas id="game-canvas"></canvas>
+  <div class="hud-scrim hud-scrim-top"></div>
+  <div class="hud-scrim hud-scrim-bottom"></div>
 
   <!-- Title / Lobby Overlay — Collector's Edition -->
   <div id="lobby-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-black/50 via-black/45 to-black/65 backdrop-blur-sm overflow-y-auto">
@@ -1067,6 +1084,7 @@
       theta: FIXED_CAM.theta,
       phi: FIXED_CAM.phi,
       radius: FIXED_CAM.radius,
+      lookTarget: new THREE.Vector3(0, 0.1, 0),
       targetTheta: FIXED_CAM.theta,
       targetPhi: FIXED_CAM.phi,
       targetRadius: FIXED_CAM.radius,
@@ -1084,7 +1102,7 @@
       const y = camState.radius * Math.cos(camState.phi);
       const z = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
       camera.position.set(x, y, z);
-      camera.lookAt(0, 0.1, 0);
+      camera.lookAt(camState.lookTarget);
     }
 
     // Lighting — bright warm royal showroom
@@ -3737,6 +3755,42 @@ ${link}`
     window.addEventListener('resize', applyLobbyCompact);
 
     // ==================== RESIZE & MAIN LOOP ====================
+    // Smallest camera distance at which the whole board stays inside the viewport (perspective exact).
+    const fitProbe = new THREE.PerspectiveCamera();
+    const boardCorners = (() => {
+      const hx = BOARD_W / 2 + 0.5, hz = BOARD_D / 2 + 0.5;
+      const list = [];
+      [-hx, hx].forEach(x => [-hz, hz].forEach(z => [0.0, 1.3].forEach(y => list.push(new THREE.Vector3(x, y, z)))));
+      return list;
+    })();
+
+    function fitRadiusFor(theta, phi, look) {
+      fitProbe.fov = camera.fov;
+      fitProbe.aspect = camera.aspect;
+      fitProbe.near = camera.near;
+      fitProbe.far = camera.far;
+      fitProbe.updateProjectionMatrix();
+      let lo = 4, hi = 220;
+      for (let i = 0; i < 26; i++) {
+        const mid = (lo + hi) / 2;
+        fitProbe.position.set(
+          mid * Math.sin(phi) * Math.sin(theta),
+          mid * Math.cos(phi),
+          mid * Math.sin(phi) * Math.cos(theta)
+        );
+        fitProbe.up.set(0, 1, 0);
+        fitProbe.lookAt(look);
+        fitProbe.updateMatrixWorld(true);
+        let ok = true;
+        for (const c of boardCorners) {
+          const p = c.clone().project(fitProbe);
+          if (Math.abs(p.x) > 0.99 || Math.abs(p.y) > 0.99) { ok = false; break; }
+        }
+        if (ok) hi = mid; else lo = mid;
+      }
+      return hi;
+    }
+
     function onResize() {
       const w = window.innerWidth || document.documentElement.clientWidth;
       const h = window.innerHeight || document.documentElement.clientHeight;
@@ -3750,18 +3804,23 @@ ${link}`
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
       const tanHalfV = Math.tan(fovRad / 2);
       const tanHalfH = tanHalfV * aspect;
-      const spanV = portrait ? 19.9 : 14.8;   // what must fit vertically (board width + margin in portrait)
-      const spanH = portrait ? 14.8 : 19.9;   // what must fit horizontally
-      const distV = (spanV / 2) / tanHalfV;
-      const distH = (spanH / 2) / tanHalfH;
-      const fitDist = Math.max(distV, distH) * 1.04;
+      // Fill the screen edge to edge on the axis the board can fill, and look almost straight
+      // down so the board's long side is not shortened by the viewing angle.
       const theta = portrait ? Math.PI / 2 : FIXED_CAM.theta;
+      const phi = portrait ? 0.08 : FIXED_CAM.phi;
+      const look = new THREE.Vector3(0, 0.1, 0);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      // Exact fit: the closest camera distance at which the whole board still fits on screen.
+      // This fills the screen as far as the board's own shape allows, in any orientation.
+      const fitDist = fitRadiusFor(theta, phi, look);
       camState.targetTheta = theta;
-      camState.targetPhi = FIXED_CAM.phi;
+      camState.targetPhi = phi;
       camState.targetRadius = fitDist;
       camState.radius = fitDist;
-      camState.phi = FIXED_CAM.phi;
+      camState.phi = phi;
       camState.theta = theta;
+      camState.lookTarget.copy(look);
       orientBoardText(portrait);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
