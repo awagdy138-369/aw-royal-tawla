@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2416"/>
+      <stop offset="1" stop-color="#1b100a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d489"/>
+      <stop offset="1" stop-color="#c99a3c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="34" y="34" width="444" height="444" rx="72" fill="none" stroke="url(#gold)" stroke-width="10" opacity="0.55"/>
+  <g fill="url(#gold)">
+    <rect x="126" y="150" width="112" height="112" rx="22"/>
+    <rect x="274" y="150" width="112" height="112" rx="22" opacity="0.9"/>
+    <rect x="126" y="298" width="112" height="112" rx="22" opacity="0.9"/>
+    <rect x="274" y="298" width="112" height="112" rx="22"/>
+  </g>
+  <g fill="#2a180d">
+    <circle cx="182" cy="206" r="13"/><circle cx="182" cy="262" r="13"/><circle cx="238" cy="234" r="13"/>
+    <circle cx="330" cy="180" r="11"/><circle cx="330" cy="232" r="11"/>
+    <circle cx="182" cy="354" r="11"/><circle cx="182" cy="406" r="11"/>
+    <circle cx="330" cy="354" r="11"/><circle cx="330" cy="406" r="11"/><circle cx="276" cy="380" r="11"/>
+  </g>
+</svg>

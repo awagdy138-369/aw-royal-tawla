@@ -1,0 +1,3159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>طاولة AW الملكية 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Sacramento&display=swap');
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: #0e0a08;
+      font-family: 'Cairo', system-ui, sans-serif;
+      color: #f6ead4;
+    }
+    .font-royal { font-family: 'Amiri', Georgia, serif; }
+    .font-signature {
+      font-family: 'Sacramento', cursive;
+      letter-spacing: 0.05em;
+      transform: rotate(-2deg);
+      display: inline-block;
+    }
+
+    #game-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: none;
+    }
+
+    .royal-panel {
+      background: linear-gradient(145deg, rgba(28, 17, 11, 0.90), rgba(16, 10, 7, 0.94));
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255, 224, 130, 0.22);
+      backdrop-filter: blur(10px);
+    }
+
+    .gold-btn {
+      background: linear-gradient(180deg, #ebd07a 0%, #c89b2c 55%, #9f7318 100%);
+      color: #1a0f08;
+      border: 1px solid #f8e3a1;
+      box-shadow: 0 4px 16px rgba(212,175,55,0.35), inset 0 1px 0 rgba(255,255,255,0.55);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .gold-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .gold-btn:active:not(:disabled) { transform: translateY(1px); }
+    .gold-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+
+    .dark-btn {
+      background: rgba(34, 21, 14, 0.85);
+      color: #f3dfb0;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .dark-btn:hover:not(:disabled) {
+      background: rgba(58, 36, 22, 0.92);
+      border-color: rgba(243, 213, 128, 0.7);
+    }
+    .dark-btn.active {
+      background: linear-gradient(180deg, rgba(164, 122, 30, 0.55), rgba(92, 62, 12, 0.75));
+      border-color: #f3d580;
+      color: #fff3d1;
+    }
+
+    .gold-text {
+      background: linear-gradient(180deg, #fff1c2 0%, #e1b84d 55%, #b5841d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .dice-chip {
+      width: 38px; height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #fbf3df, #dfc99b);
+      color: #1f1209;
+      border: 2px solid #b88b26;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5), inset 0 1px 0 #fff;
+      font-weight: 800; font-size: 1.15rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .dice-chip.used { opacity: 0.28; transform: scale(0.84); }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float { animation: floatSoft 3.5s ease-in-out infinite; }
+    .no-scroll { overflow: hidden; }
+    @keyframes stickerPop {
+      0% { transform: translate(-50%, 10px) scale(0.4); opacity: 0; }
+      18% { transform: translate(-50%, -6px) scale(1.15); opacity: 1; }
+      75% { transform: translate(-50%, -18px) scale(1.0); opacity: 1; }
+      100% { transform: translate(-50%, -34px) scale(0.85); opacity: 0; }
+    }
+    .sticker-burst {
+      position: fixed; z-index: 45; pointer-events: none;
+      animation: stickerPop 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #chat-messages::-webkit-scrollbar { width: 4px; }
+    #chat-messages::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.4); border-radius: 4px; }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+      50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    }
+    .recording-mic {
+      background: #b91c1c !important; border-color: #fca5a5 !important; color: #fff !important;
+      animation: recPulse 1.1s infinite;
+    }
+  </style>
+</head>
+<body class="no-scroll">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title / Lobby Overlay — Collector's Edition -->
+  <div id="lobby-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-black/50 via-black/45 to-black/65 backdrop-blur-sm">
+    <div class="royal-panel rounded-[2rem] w-full max-w-md p-6 sm:p-7 text-center relative overflow-hidden border-amber-300/60 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+      <!-- Subtle gold corner filigree accents -->
+      <div class="absolute top-2.5 right-2.5 w-7 h-7 border-t-2 border-r-2 border-amber-300/60 rounded-tr-xl pointer-events-none"></div>
+      <div class="absolute top-2.5 left-2.5 w-7 h-7 border-t-2 border-l-2 border-amber-300/60 rounded-tl-xl pointer-events-none"></div>
+      <div class="absolute bottom-2.5 right-2.5 w-7 h-7 border-b-2 border-r-2 border-amber-300/60 rounded-br-xl pointer-events-none"></div>
+      <div class="absolute bottom-2.5 left-2.5 w-7 h-7 border-b-2 border-l-2 border-amber-300/60 rounded-bl-xl pointer-events-none"></div>
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl pointer-events-none"></div>
+
+      <!-- Bespoke AW Royal Emblem Logo -->
+      <div class="inline-flex flex-col items-center mb-2 animate-float relative">
+        <svg width="118" height="118" viewBox="0 0 120 120" class="drop-shadow-[0_6px_18px_rgba(212,175,55,0.45)]">
+          <defs>
+            <linearGradient id="awGoldRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff4c4"/>
+              <stop offset="45%" stop-color="#d4af37"/>
+              <stop offset="100%" stop-color="#8c6212"/>
+            </linearGradient>
+            <radialGradient id="awMedallionBg" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#472a18"/>
+              <stop offset="100%" stop-color="#170c06"/>
+            </radialGradient>
+          </defs>
+          <!-- Outer ornamental ring -->
+          <circle cx="60" cy="62" r="50" fill="url(#awMedallionBg)" stroke="url(#awGoldRing)" stroke-width="3.5"/>
+          <circle cx="60" cy="62" r="43" fill="none" stroke="#f5dc8c" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+          <!-- Top Royal Crown -->
+          <path d="M40 28 L37 15 L49 22 L60 10 L71 22 L83 15 L80 28 Z" fill="url(#awGoldRing)" stroke="#fff3c4" stroke-width="1"/>
+          <circle cx="37" cy="14" r="2" fill="#fff0b5"/>
+          <circle cx="60" cy="9" r="2.5" fill="#fff0b5"/>
+          <circle cx="83" cy="14" r="2" fill="#fff0b5"/>
+          <!-- Monogram Letters -->
+          <text x="60" y="72" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="38" letter-spacing="2" fill="url(#awGoldRing)">AW</text>
+          <!-- Subtle bottom diamond accent -->
+          <polygon points="60,86 65,91 60,96 55,91" fill="url(#awGoldRing)"/>
+        </svg>
+
+        <!-- Handwritten Gold Signature: Ahmed Wagdy -->
+        <div class="relative -mt-1 mb-0.5 px-4" dir="ltr">
+          <div class="font-signature text-[2.25rem] leading-tight gold-text drop-shadow-[0_2px_10px_rgba(212,175,55,0.45)]">
+            Ahmed Wagdy
+          </div>
+          <svg width="190" height="14" viewBox="0 0 190 14" class="mx-auto -mt-1.5 opacity-90">
+            <path d="M8 9 Q 65 2, 132 7 T 182 5" fill="none" stroke="url(#awGoldRing)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="inline-flex items-center gap-2 text-[11px] tracking-[0.2em] text-amber-200/85 mt-0.5 px-3 py-0.5 rounded-full bg-amber-500/10 border border-amber-400/25">
+          <span>الطاولة الملكية 3D</span>
+        </div>
+      </div>
+
+      <!-- Rule Selector -->
+      <div class="mt-4 text-right">
+        <div class="text-xs text-amber-200/80 mb-1.5 font-semibold">اختر نوع اللعبة</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="rule-mahbousa-btn" class="dark-btn active rounded-xl py-2.5 px-3 text-sm font-bold flex flex-col items-center gap-0.5">
+            <span>محبوسة</span>
+            <span class="text-[10px] font-normal text-amber-200/75">حبس + مسك الحجر</span>
+          </button>
+          <button id="rule-31-btn" class="dark-btn rounded-xl py-2.5 px-3 text-sm font-bold flex flex-col items-center gap-0.5">
+            <span>طاولة 31</span>
+            <span class="text-[10px] font-normal text-amber-200/75">مصرية بدون حبس أو ضرب</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="mt-4 text-right">
+        <div class="text-xs text-amber-200/80 mb-1.5 font-semibold">وضع اللعب</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="mode-ai-btn" class="dark-btn active rounded-xl py-2 px-2 text-xs font-bold">ضد الكمبيوتر</button>
+          <button id="mode-local-btn" class="dark-btn rounded-xl py-2 px-2 text-xs font-bold">لاعبين محلي</button>
+          <button id="mode-online-btn" class="dark-btn rounded-xl py-2 px-2 text-xs font-bold">غرفة أون لاين</button>
+        </div>
+      </div>
+
+      <!-- Board Theme Selector -->
+      <div class="mt-4 text-right">
+        <div class="text-xs text-amber-200/80 mb-1.5 font-semibold">تصميم الطاولة</div>
+        <div id="lobby-themes" class="grid grid-cols-6 gap-1.5"></div>
+      </div>
+
+      <!-- Start Button -->
+      <button id="start-game-btn" class="gold-btn w-full mt-5 py-3 rounded-2xl text-base font-extrabold tracking-wide">
+        ابدأ اللعب
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Online Room Modal -->
+  <div id="online-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="royal-panel rounded-3xl w-full max-w-sm p-6 text-center">
+      <h3 class="text-lg font-bold gold-text mb-1">غرفة AW أون لاين</h3>
+      <p class="text-xs text-amber-100/75 mb-4 leading-relaxed">
+        العب لايف ضد صاحبك من <b>أي جهازين مختلفين عبر الإنترنت</b> (WebRTC / PeerJS) بكود الغرفة أو رابط الدعوة المباشر.
+      </p>
+      <div class="mb-2.5 text-right">
+        <label for="host-url-input" class="block text-[10px] text-amber-200/75 mb-1">رابط موقع اللعبة بعد رفعها (عشان الدعوة تبعت لينك شغال):</label>
+        <input id="host-url-input" type="url" placeholder="https://example.netlify.app"
+          class="w-full bg-black/45 border border-amber-500/35 rounded-xl px-3 py-1.5 text-[11px] text-amber-100 placeholder-amber-200/30 outline-none focus:border-amber-300 text-left" dir="ltr" />
+      </div>
+      <button id="create-room-btn" class="gold-btn w-full py-2.5 rounded-xl font-bold text-sm mb-2">إنشاء غرفة جديدة</button>
+      <div id="invite-actions" class="hidden grid grid-cols-2 gap-2 mb-3">
+        <button id="copy-code-btn" type="button" class="dark-btn rounded-xl py-2 px-2 text-xs font-bold">نسخ اللينك</button>
+        <button id="share-wa-btn" type="button" class="rounded-xl py-2 px-2 text-xs font-bold bg-emerald-700/80 hover:bg-emerald-600/90 border border-emerald-400/50 text-white transition-colors">دعوة واتساب</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <input id="join-room-input" type="text" maxlength="8" placeholder="كود الغرفة (مثال AW-4821)"
+          class="flex-1 bg-black/45 border border-amber-500/40 rounded-xl px-3 py-2 text-sm text-amber-100 placeholder-amber-200/35 outline-none focus:border-amber-300 text-center uppercase" dir="ltr" />
+        <button id="join-room-btn" class="dark-btn rounded-xl px-4 py-2 text-sm font-bold">دخول</button>
+      </div>
+      <div id="room-status" class="text-xs text-amber-200/90 min-h-[20px] mb-3"></div>
+      <button id="close-online-btn" class="dark-btn w-full py-2 rounded-xl text-xs font-semibold">رجوع</button>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="hud-top" class="fixed top-3 inset-x-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
+    <!-- Player 1 -->
+    <div id="p1-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
+      <div class="w-7 h-7 rounded-full border-2 border-amber-300 bg-gradient-to-br from-[#faf2df] to-[#c9b287] shadow"></div>
+      <div class="leading-tight">
+        <div class="text-xs font-bold text-amber-100" id="p1-label">أنت (العاج)</div>
+        <div class="text-[11px] text-amber-200/80">خارج: <span id="p1-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p1-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p1">3</span></div>
+      </div>
+    </div>
+
+    <!-- Center Emblem & Controls -->
+    <div class="royal-panel rounded-2xl px-3 py-1.5 flex items-center gap-2 pointer-events-auto">
+      <div class="flex items-center gap-1.5 px-1" dir="ltr">
+        <span class="w-6 h-6 rounded-full border border-amber-300/80 bg-black/50 inline-flex items-center justify-center font-royal text-[11px] font-bold gold-text">AW</span>
+        <span class="hidden sm:inline font-signature text-base leading-none gold-text pr-1">Ahmed Wagdy</span>
+      </div>
+      <span id="rule-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">محبوسة</span>
+      <button id="theme-btn" class="dark-btn rounded-lg px-2 py-1 text-[11px] font-bold" title="تغيير تصميم الطاولة">🎨</button>
+      <button id="mute-btn" class="dark-btn rounded-lg px-2 py-1 text-[11px] font-bold" title="تشغيل/كتم الصوت">🔊</button>
+      <button id="chat-toggle-btn" class="dark-btn rounded-lg px-2 py-1 text-[11px] font-bold relative" title="تشات واستيكرز">💬<span id="chat-badge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-black"></span></button>
+      <button id="menu-btn" class="dark-btn rounded-lg px-2 py-1 text-[11px] font-bold">القائمة</button>
+    </div>
+
+    <!-- Player 2 -->
+    <div id="p2-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
+      <div class="leading-tight text-left">
+        <div class="text-xs font-bold text-amber-100" id="p2-label">الكمبيوتر (الأوبسيديان)</div>
+        <div class="text-[11px] text-amber-200/80">خارج: <span id="p2-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p2-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p2">3</span></div>
+      </div>
+      <div class="w-7 h-7 rounded-full border-2 border-amber-400 bg-gradient-to-br from-[#35302e] to-[#0f0c0b] shadow"></div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="royal-panel rounded-full px-5 py-1.5 text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-xl"></div>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <div id="hud-bottom" class="fixed bottom-3 inset-x-3 z-20 flex items-center justify-center gap-2.5 pointer-events-none hidden">
+    <div class="royal-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-3 pointer-events-auto flex-wrap justify-center max-w-full">
+      <div id="turn-indicator" class="text-xs sm:text-sm font-bold text-amber-200 min-w-[90px] text-center">دورك</div>
+      <div id="dice-display" class="flex items-center gap-1.5 min-h-[38px]"></div>
+      <div class="flex items-center gap-1">
+        <button id="quick-mic-btn" type="button" class="dark-btn rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5" title="تسجيل وإرسال فويس نوت">
+          <span id="quick-mic-icon">🎤</span>
+          <span id="quick-mic-label">فويس</span>
+        </button>
+        <button id="quick-mic-cancel" type="button" class="hidden dark-btn rounded-xl px-2 py-2 text-xs font-bold text-red-300 border-red-500/40" title="إلغاء التسجيل">✕</button>
+      </div>
+      <button id="roll-btn" class="gold-btn rounded-xl px-4 py-2 text-xs font-extrabold hidden">ارمِ الزهر</button>
+      <button id="undo-btn" class="dark-btn rounded-xl px-3 py-2 text-xs font-bold hidden">تراجع</button>
+    </div>
+  </div>
+
+  <!-- Board Themes Modal -->
+  <div id="themes-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="royal-panel rounded-3xl w-full max-w-sm p-5 text-center">
+      <h3 class="text-base font-bold gold-text mb-3">اختر تصميم الطاولة</h3>
+      <div id="modal-themes" class="grid grid-cols-1 gap-2 mb-4"></div>
+      <button id="close-themes-btn" class="dark-btn w-full py-2 rounded-xl text-xs font-bold">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="royal-panel rounded-3xl w-full max-w-md p-6 text-right">
+      <h3 class="text-lg font-bold gold-text mb-3">قواعد طاولة AW الملكية</h3>
+      <div class="space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        <div>
+          <span class="font-bold text-amber-300">المحبوسة:</span>
+          كل لاعب يبدأ بـ 15 حجر على أول خانة في مساره باتجاهين متعاكسين. مفيش ضرب؛ لو نزلت على حجر واحد للخصم <b>بتحبسه</b> (بتقعد فوقه) وما يتحركش إلا لو شيلت حجارك من عليه. لو حبست آخر حجر متبقي للخصم في خانة بدايته <b>(مسك الحجر)</b> بتكسب فوراً.
+        </div>
+        <div>
+          <span class="font-bold text-amber-300">طاولة 31 (المصرية):</span>
+          كل لاعب يبدأ بـ 15 حجر في أول خانة. مفيش ضرب ولا حبس؛ أي خانة فيها حجر واحد أو أكتر للخصم مقفولة تماماً ولا يمكنك النزول عليها. الفائز أول من يوصّل حجارته لبيته الأخير ويخرّج الـ 15 حجر.
+        </div>
+        <div>
+          <span class="font-bold text-amber-300">الدبل والجمع:</span>
+          الدبل يعطي 4 حركات. الجمع يبدأ بعد وصول كل الـ 15 حجر لربعك الأخير (في المحبوسة لازم ميكونش فيه حجر محبوس هناك).
+        </div>
+      </div>
+      <button id="close-rules-btn" class="gold-btn w-full mt-5 py-2.5 rounded-xl font-bold text-sm">فهمت</button>
+    </div>
+  </div>
+
+
+  <!-- Floating Sticker Reactions Layer -->
+  <div id="reaction-layer"></div>
+  <div id="floating-voice-slot" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- In-Game Royal Chat & Stickers Drawer -->
+  <div id="chat-drawer" class="fixed top-16 left-3 bottom-20 z-30 w-72 max-w-[calc(100vw-24px)] royal-panel rounded-2xl flex flex-col overflow-hidden hidden">
+    <div class="px-3.5 py-2.5 border-b border-amber-500/25 flex items-center justify-between">
+      <div class="flex items-center gap-1.5">
+        <span class="font-royal text-base font-bold gold-text">AW</span>
+        <span class="text-xs font-bold text-amber-100">تشات واستيكرز</span>
+      </div>
+      <button id="chat-close-btn" class="text-amber-200/70 hover:text-amber-100 text-sm px-1 font-bold">✕</button>
+    </div>
+
+    <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+      <div class="text-center text-[11px] text-amber-200/45 py-2">ابعت رسالة أو استيكر للخصم</div>
+    </div>
+
+    <!-- Stickers Tab Toggle & Grid -->
+    <div class="px-2.5 pt-2 pb-1 border-t border-amber-500/20">
+      <div class="flex gap-1.5 mb-2">
+        <button id="tab-stickers-btn" class="dark-btn active flex-1 rounded-lg py-1 text-[11px] font-bold">استيكرز</button>
+        <button id="tab-phrases-btn" class="dark-btn flex-1 rounded-lg py-1 text-[11px] font-bold">جمل سريعة</button>
+      </div>
+      <div id="stickers-grid" class="grid grid-cols-4 gap-1.5 mb-1.5"></div>
+      <div id="phrases-grid" class="hidden grid grid-cols-2 gap-1.5 mb-1.5"></div>
+    </div>
+
+    <!-- Message Input -->
+    <form id="chat-form" class="p-2.5 border-t border-amber-500/25 flex items-center gap-1.5">
+      <input id="chat-input" type="text" maxlength="100" placeholder="اكتب رسالة..."
+        class="flex-1 min-w-0 bg-black/45 border border-amber-500/35 rounded-xl px-2.5 py-1.5 text-xs text-amber-100 placeholder-amber-200/35 outline-none focus:border-amber-300" />
+      <button type="submit" class="gold-btn rounded-xl px-2.5 py-1.5 text-xs font-bold shrink-0">إرسال</button>
+    </form>
+  </div>
+
+  <!-- Win Modal -->
+  <div id="win-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="royal-panel rounded-3xl w-full max-w-sm p-6 text-center">
+      <div class="inline-flex flex-col items-center mb-1" dir="ltr">
+        <div class="w-12 h-12 rounded-full border-2 border-amber-300/80 bg-black/50 inline-flex items-center justify-center font-royal text-2xl font-bold gold-text mb-1">AW</div>
+        <div class="font-signature text-2xl leading-none gold-text mb-1">Ahmed Wagdy</div>
+      </div>
+      <h2 id="win-title" class="text-2xl font-extrabold text-amber-200 mb-2">مبروك الفوز!</h2>
+      <p id="win-reason" class="text-sm text-amber-100/80 mb-5"></p>
+      <div class="flex gap-2">
+        <button id="rematch-btn" class="gold-btn flex-1 py-2.5 rounded-xl font-bold text-sm">دور جديد</button>
+        <button id="win-menu-btn" class="dark-btn flex-1 py-2.5 rounded-xl font-bold text-sm">القائمة</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== AUDIO ENGINE (Web Audio API) ====================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      }
+      woodClack(pitch = 1, vol = 0.25) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(290 * pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(95 * pitch, now + 0.065);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+
+        // crisp tap overtone
+        const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.03, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 180);
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1400 * pitch;
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(vol * 0.7, now);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+      diceRoll() {
+        if (this.muted || !this.ctx) return;
+        for (let i = 0; i < 6; i++) {
+          setTimeout(() => this.woodClack(1.3 + Math.random() * 0.6, 0.14 - i * 0.015), i * 65);
+        }
+      }
+      chime(notes = [523, 659, 784]) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        notes.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+          gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.46);
+        });
+      }
+    }
+    const sound = new SoundEngine();
+
+    // ==================== PROCEDURAL TEXTURES ====================
+    function makeWoodTexture(base = '#3a2113', grain = '#221108', w = 512, h = 512) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 180; i++) {
+        const y = Math.random() * h;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(130, 82, 42, 0.14)' : 'rgba(16, 8, 4, 0.25)';
+        ctx.lineWidth = 1 + Math.random() * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= w; x += 32) {
+          ctx.lineTo(x, y + Math.sin(x * 0.018 + i) * 4 + (Math.random() - 0.5) * 1.5);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeMarbleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4a3d34';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 26; i++) {
+        ctx.strokeStyle = i % 4 === 0 ? 'rgba(235,200,105,0.22)' : 'rgba(245,235,220,0.14)';
+        ctx.lineWidth = 0.8 + Math.random() * 2;
+        ctx.beginPath();
+        let x = Math.random() * 512, y = 0;
+        ctx.moveTo(x, y);
+        while (y < 512) {
+          x += (Math.random() - 0.45) * 38;
+          y += 18 + Math.random() * 26;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function makeAWBadgeTexture(bg = '#2d180c', vertical = false) {
+      const c = document.createElement('canvas');
+      c.width = vertical ? 256 : 512;
+      c.height = vertical ? 512 : 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // border filigree
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(12, 12, c.width - 24, c.height - 24);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(22, 22, c.width - 44, c.height - 44);
+
+      ctx.save();
+      ctx.translate(c.width / 2, c.height / 2);
+      if (vertical) ctx.rotate(-Math.PI / 2);
+
+      // Crown glyph
+      ctx.fillStyle = '#f1cc63';
+      ctx.beginPath();
+      ctx.moveTo(-40, -56);
+      ctx.lineTo(-46, -82);
+      ctx.lineTo(-18, -68);
+      ctx.lineTo(0, -90);
+      ctx.lineTo(18, -68);
+      ctx.lineTo(46, -82);
+      ctx.lineTo(40, -56);
+      ctx.closePath();
+      ctx.fill();
+
+      // AW text
+      const grad = ctx.createLinearGradient(0, -55, 0, 55);
+      grad.addColorStop(0, '#fff2c2');
+      grad.addColorStop(0.5, '#e2b846');
+      grad.addColorStop(1, '#9d7018');
+      ctx.fillStyle = grad;
+      ctx.font = 'bold 118px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 10;
+      ctx.fillText('AW', 0, 12);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    function makeDieFaceTexture(val, isBlack = false) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = isBlack ? '#0b0b0e' : '#ffffff';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = isBlack ? '#e5c158' : '#111111';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, 242, 242);
+
+      const pos = {
+        1: [[128, 128]],
+        2: [[68, 68], [188, 188]],
+        3: [[64, 64], [128, 128], [192, 192]],
+        4: [[68, 68], [188, 68], [68, 188], [188, 188]],
+        5: [[66, 66], [190, 66], [128, 128], [66, 190], [190, 190]],
+        6: [[68, 56], [188, 56], [68, 128], [188, 128], [68, 200], [188, 200]]
+      };
+      const pipR = val === 1 ? 34 : 27;
+      (pos[val] || []).forEach(([x, y]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, pipR, 0, Math.PI * 2);
+        ctx.fillStyle = val === 1 ? (isBlack ? '#ff334b' : '#d11226') : (isBlack ? '#ffffff' : '#08080a');
+        ctx.fill();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    // ==================== GAME CONSTANTS & STATE ====================
+    const DICE_NAMES = {
+      1: 'يَك', 2: 'دُو', 3: 'سِه', 4: 'جهار', 5: 'بيش', 6: 'شيش'
+    };
+    const DOUBLE_NAMES = {
+      1: 'هاب يَك!', 2: 'دوبارة!', 3: 'دوسِه!', 4: 'دورجي!', 5: 'دَبَش!', 6: 'دُشَش!'
+    };
+
+    const state = {
+      rule: 'mahbousa', // 'mahbousa' | 't31'
+      mode: 'ai',       // 'ai' | 'local' | 'online'
+      phase: 'lobby',   // 'lobby' | 'playing' | 'won'
+      turn: 1,          // 1 = Ivory (bottom-right home, moves 23 -> 0), 2 = Obsidian (top-right home, moves 0 -> 23)
+      points: Array.from({ length: 24 }, () => []),
+      borneOff: { 1: 0, 2: 0 },
+      dice: [],         // remaining unused dice values
+      diceDisplay: [],  // [{val, used}]
+      rolled: false,
+      rolling: false,
+      selectedPoint: null,
+      legalMoves: [],   // [{from, to, die}]  to === 'off' for bear-off
+      turnHistory: [],  // undo snapshots within current turn
+      animating: false,
+      roomCode: null,
+      myOnlinePlayer: 1,
+      bc: null,
+      lastWinner: null,
+      openingRoll: false,
+      openingStage: null, // 'p1' | 'p2' | null
+      openingVals: { 1: null, 2: null },
+      matchScore: { 1: 0, 2: 0 },
+      matchOver: false
+    };
+
+    function cloneStateSnap() {
+      return {
+        points: state.points.map(p => p.slice()),
+        borneOff: { 1: state.borneOff[1], 2: state.borneOff[2] },
+        dice: state.dice.slice(),
+        diceDisplay: state.diceDisplay.map(d => ({ val: d.val, used: d.used }))
+      };
+    }
+
+    function restoreSnap(snap) {
+      state.points = snap.points.map(p => p.slice());
+      state.borneOff = { 1: snap.borneOff[1], 2: snap.borneOff[2] };
+      state.dice = snap.dice.slice();
+      state.diceDisplay = snap.diceDisplay.map(d => ({ val: d.val, used: d.used }));
+    }
+
+    function initBoard() {
+      state.points = Array.from({ length: 24 }, () => []);
+      // Both Egyptian Mahbousa and Egyptian 31 start with all 15 on opposite first points
+      for (let i = 0; i < 15; i++) {
+        state.points[23].push(1); // Player 1 starts top-right, moves 23 -> 0
+        state.points[0].push(2);  // Player 2 starts bottom-right, moves 0 -> 23
+      }
+      state.borneOff = { 1: 0, 2: 0 };
+      state.dice = [];
+      state.diceDisplay = [];
+      state.rolled = false;
+      state.rolling = false;
+      state.selectedPoint = null;
+      state.legalMoves = [];
+      state.turnHistory = [];
+      state.turn = 1;
+      state.phase = 'playing';
+      updateHUD();
+      syncAllCheckersInstant();
+      updateHighlights();
+    }
+
+    // ==================== RULES ENGINE ====================
+    function pointOwner(idx) {
+      const st = state.points[idx];
+      return st.length ? st[st.length - 1] : 0;
+    }
+
+    function canLandOn(player, toIdx) {
+      const st = state.points[toIdx];
+      if (st.length === 0) return true;
+      const top = st[st.length - 1];
+      if (top === player) return true;
+      if (state.rule === 'mahbousa') {
+        // Can pin a single unpinned opponent checker
+        return st.length === 1;
+      } else {
+        // Egyptian 31: cannot land on ANY opponent checker
+        return false;
+      }
+    }
+
+    function isHomeBoard(player, idx) {
+      return player === 1 ? (idx >= 0 && idx <= 5) : (idx >= 18 && idx <= 23);
+    }
+
+    function canBearOff(player) {
+      for (let i = 0; i < 24; i++) {
+        const st = state.points[i];
+        if (!st.includes(player)) continue;
+        // Must have all checkers in home board
+        if (!isHomeBoard(player, i)) return false;
+        // In Mahbousa, cannot bear off if any checker is currently pinned
+        if (state.rule === 'mahbousa' && st[st.length - 1] !== player) return false;
+      }
+      return true;
+    }
+
+    function farthestHomeDist(player) {
+      if (player === 1) {
+        for (let i = 5; i >= 0; i--) {
+          if (pointOwner(i) === 1) return i + 1;
+        }
+      } else {
+        for (let i = 18; i <= 23; i++) {
+          if (pointOwner(i) === 2) return 24 - i;
+        }
+      }
+      return 0;
+    }
+
+    function computeLegalMovesForDie(player, die) {
+      const moves = [];
+      const dir = player === 1 ? -1 : 1;
+      const bearOk = canBearOff(player);
+      const farthest = bearOk ? farthestHomeDist(player) : 0;
+
+      for (let from = 0; from < 24; from++) {
+        if (pointOwner(from) !== player) continue;
+        const to = from + dir * die;
+        if (to >= 0 && to <= 23) {
+          if (canLandOn(player, to)) {
+            moves.push({ from, to, die });
+          }
+        } else if (bearOk) {
+          const dist = player === 1 ? (from + 1) : (24 - from);
+          if (dist === die || (die > farthest && dist === farthest)) {
+            moves.push({ from, to: 'off', die });
+          }
+        }
+      }
+      return moves;
+    }
+
+    function hasReachedOpponentSide(player, pts) {
+      // In Egyptian 31, the first checker must reach the opponent's starting quadrant
+      // (which is the player's own home board: 0..5 for P1, 18..23 for P2)
+      const startPt = player === 1 ? 23 : 0;
+      let countOnStart = 0;
+      let hasInOppQuad = false;
+      for (let i = 0; i < 24; i++) {
+        const st = pts[i];
+        const c = st.filter(x => x === player).length;
+        if (!c) continue;
+        if (i === startPt) countOnStart += c;
+        if (isHomeBoard(player, i)) hasInOppQuad = true;
+      }
+      // If the player already pulled more than 1 checker off start (e.g. previously unlocked) or reached target quadrant
+      return hasInOppQuad || (countOnStart <= 13);
+    }
+
+    function applyMoveToTemp(pts, borneOff, player, m) {
+      const nextPts = pts.map(p => p.slice());
+      const nextOff = { 1: borneOff[1], 2: borneOff[2] };
+      const checker = nextPts[m.from].pop();
+      if (m.to === 'off') nextOff[player]++;
+      else nextPts[m.to].push(checker);
+      return { pts: nextPts, off: nextOff };
+    }
+
+    function computeRawMovesForState(pts, player, die) {
+      const moves = [];
+      const dir = player === 1 ? -1 : 1;
+      const startPt = player === 1 ? 23 : 0;
+
+      // Check bearing off eligibility on given state
+      let bearOk = true;
+      let farthest = 0;
+      for (let i = 0; i < 24; i++) {
+        const st = pts[i];
+        if (!st.includes(player)) continue;
+        if (!isHomeBoard(player, i)) { bearOk = false; break; }
+        if (state.rule === 'mahbousa' && st[st.length - 1] !== player) { bearOk = false; break; }
+      }
+      if (bearOk) {
+        if (player === 1) {
+          for (let i = 5; i >= 0; i--) { if (pts[i].length && pts[i][pts[i].length - 1] === 1) { farthest = i + 1; break; } }
+        } else {
+          for (let i = 18; i <= 23; i++) { if (pts[i].length && pts[i][pts[i].length - 1] === 2) { farthest = 24 - i; break; } }
+        }
+      }
+
+      // Egyptian 31 rule: until the first checker reaches the opponent's starting quadrant,
+      // you may only move that lead checker (not pull a 2nd checker off the start point).
+      const restrictToLead = (state.rule === 't31') && !hasReachedOpponentSide(player, pts);
+      let leadPoint = -1;
+      if (restrictToLead) {
+        for (let i = 0; i < 24; i++) {
+          if (i !== startPt && pts[i].length && pts[i][pts[i].length - 1] === player) {
+            leadPoint = i;
+            break;
+          }
+        }
+      }
+
+      for (let from = 0; from < 24; from++) {
+        const st = pts[from];
+        if (!st.length || st[st.length - 1] !== player) continue;
+        if (restrictToLead && leadPoint !== -1 && from !== leadPoint) continue;
+
+        const to = from + dir * die;
+        if (to >= 0 && to <= 23) {
+          const dst = pts[to];
+          let ok = false;
+          if (dst.length === 0 || dst[dst.length - 1] === player) ok = true;
+          else if (state.rule === 'mahbousa' && dst.length === 1) ok = true;
+          if (ok) moves.push({ from, to, die });
+        } else if (bearOk) {
+          const dist = player === 1 ? (from + 1) : (24 - from);
+          if (dist === die || (die > farthest && dist === farthest)) {
+            moves.push({ from, to: 'off', die });
+          }
+        }
+      }
+      return moves;
+    }
+
+    function maxDicePlayable(pts, off, player, remainingDice, depthLimit) {
+      if (remainingDice.length === 0 || depthLimit === 0) return { count: 0, sum: 0 };
+      const unique = [...new Set(remainingDice)];
+      let best = { count: 0, sum: 0 };
+      for (const d of unique) {
+        const ms = computeRawMovesForState(pts, player, d);
+        for (const m of ms) {
+          const nextDice = remainingDice.slice();
+          nextDice.splice(nextDice.indexOf(d), 1);
+          const { pts: np, off: no } = applyMoveToTemp(pts, off, player, m);
+          const sub = maxDicePlayable(np, no, player, nextDice, depthLimit - 1);
+          const cand = { count: 1 + sub.count, sum: d + sub.sum };
+          if (cand.count > best.count || (cand.count === best.count && cand.sum > best.sum)) {
+            best = cand;
+          }
+        }
+      }
+      return best;
+    }
+
+    function getAllLegalMoves(player) {
+      const uniqueDice = [...new Set(state.dice)];
+      let candidates = [];
+      for (const d of uniqueDice) {
+        candidates = candidates.concat(computeRawMovesForState(state.points, player, d));
+      }
+      if (candidates.length <= 1) return candidates;
+
+      // Exact forced-dice rule (both Mahbousa & 31):
+      // Must maximize number of dice played; if tied (e.g. only 1 die playable), must play the larger die.
+      const depth = state.dice.length <= 2 ? 2 : 1; // full lookahead for 2 dice; fast for 4 doubles
+      let bestScore = { count: -1, sum: -1 };
+      const scored = candidates.map(m => {
+        const nextDice = state.dice.slice();
+        nextDice.splice(nextDice.indexOf(m.die), 1);
+        const { pts: np, off: no } = applyMoveToTemp(state.points, state.borneOff, player, m);
+        const sub = maxDicePlayable(np, no, player, nextDice, depth - 1);
+        const sc = { count: 1 + sub.count, sum: m.die + sub.sum };
+        if (sc.count > bestScore.count || (sc.count === bestScore.count && sc.sum > bestScore.sum)) {
+          bestScore = sc;
+        }
+        return { m, sc };
+      });
+
+      return scored
+        .filter(x => x.sc.count === bestScore.count && x.sc.sum === bestScore.sum)
+        .map(x => x.m);
+    }
+
+    // Build direct multi-die moves starting from `fromIdx` (e.g. rolling 4 & 1 lets you click 5 steps directly)
+    // Only included when every intermediate step is legal according to the active rule.
+    function getCombinedMovesFromPoint(player, fromIdx) {
+      const results = [];
+      const seenTo = new Set();
+      const singleLegal = getAllLegalMoves(player).filter(m => m.from === fromIdx);
+      singleLegal.forEach(m => {
+        const key = String(m.to);
+        if (!seenTo.has(key)) {
+          seenTo.add(key);
+          results.push({ from: m.from, to: m.to, die: m.die, dice: [m.die] });
+        }
+      });
+
+      if (state.dice.length < 2) return results;
+
+      const dir = player === 1 ? -1 : 1;
+      // DFS over remaining dice chains starting from `fromIdx` using the SAME checker
+      function dfs(curPts, curOff, curPos, remDice, usedDice) {
+        const unique = [...new Set(remDice)];
+        for (const d of unique) {
+          const stepMoves = computeRawMovesForState(curPts, player, d).filter(m => m.from === curPos);
+          for (const sm of stepMoves) {
+            // Only combine onward board moves (don't overshoot past bear-off)
+            const nextDiceUsed = usedDice.concat(d);
+            const nextRem = remDice.slice();
+            nextRem.splice(nextRem.indexOf(d), 1);
+
+            if (nextDiceUsed.length >= 2 && sm.to !== 'off') {
+              const key = String(sm.to);
+              if (!seenTo.has(key)) {
+                seenTo.add(key);
+                results.push({ from: fromIdx, to: sm.to, die: nextDiceUsed.reduce((a, b) => a + b, 0), dice: nextDiceUsed });
+              }
+            }
+            if (sm.to !== 'off' && nextRem.length > 0 && nextDiceUsed.length < 4) {
+              // Ensure the FIRST die of the chain was legally playable under max-dice rule
+              const { pts: np, off: no } = applyMoveToTemp(curPts, curOff, player, sm);
+              dfs(np, no, sm.to, nextRem, nextDiceUsed);
+            }
+          }
+        }
+      }
+
+      // Start chains only from legal first-step dice to preserve max-dice rule fidelity
+      const startLegalFirst = singleLegal.filter(m => m.to !== 'off');
+      for (const sm of startLegalFirst) {
+        const nextRem = state.dice.slice();
+        nextRem.splice(nextRem.indexOf(sm.die), 1);
+        const { pts: np, off: no } = applyMoveToTemp(state.points, state.borneOff, player, sm);
+        dfs(np, no, sm.to, nextRem, [sm.die]);
+      }
+
+      // Also allow 1-click direct bear-off if using a combination that moves into home? Keep bear-off explicit for exact precision.
+      return results;
+    }
+
+    function checkWinCondition(lastMover) {
+      if (state.borneOff[lastMover] >= 15) {
+        return { winner: lastMover, reason: 'أخرج جميع أحجاره الـ 15 بنجاح!' };
+      }
+      // Mahbousa instant win: "مسك الحجر" - pinning opponent's last checker on their starting point
+      if (state.rule === 'mahbousa') {
+        const opp = lastMover === 1 ? 2 : 1;
+        const oppStart = opp === 1 ? 23 : 0;
+        const st = state.points[oppStart];
+        if (st.length >= 2 && st[0] === opp && st[st.length - 1] === lastMover) {
+          // Ensure opponent has only 1 checker left on their starting point (the trapped one)
+          const oppCountOnStart = st.filter(c => c === opp).length;
+          if (oppCountOnStart === 1) {
+            return { winner: lastMover, reason: 'مسك الحجر! فوز فوري بحبس آخر حجر للخصم في بيت بدايته.' };
+          }
+        }
+      }
+      return null;
+    }
+
+    // ==================== THREE.JS SCENE SETUP ====================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.48;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x3a2a20);
+    scene.fog = new THREE.FogExp2(0x3a2a20, 0.005);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+    // Camera Orbit State
+    const FIXED_CAM = { theta: 0, phi: 0.22, radius: 17.5 };
+    const camState = {
+      theta: FIXED_CAM.theta,
+      phi: FIXED_CAM.phi,
+      radius: FIXED_CAM.radius,
+      targetTheta: FIXED_CAM.theta,
+      targetPhi: FIXED_CAM.phi,
+      targetRadius: FIXED_CAM.radius,
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    function updateCameraPos(dt) {
+      const s = Math.min(1, dt * 8);
+      camState.theta += (camState.targetTheta - camState.theta) * s;
+      camState.phi += (camState.targetPhi - camState.phi) * s;
+      camState.radius += (camState.targetRadius - camState.radius) * s;
+      const x = camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+      const y = camState.radius * Math.cos(camState.phi);
+      const z = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+      camera.position.set(x, y, z);
+      camera.lookAt(0, 0.1, 0);
+    }
+
+    // Lighting — bright warm royal showroom
+    const hemi = new THREE.HemisphereLight(0xfff7e8, 0x9c7650, 0.95);
+    scene.add(hemi);
+
+    const ambient = new THREE.AmbientLight(0xfff0d4, 0.85);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xfff6e0, 1.55);
+    keyLight.position.set(7, 18, 10);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 42;
+    keyLight.shadow.camera.left = -14;
+    keyLight.shadow.camera.right = 14;
+    keyLight.shadow.camera.top = 12;
+    keyLight.shadow.camera.bottom = -12;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0xffe49e, 1.15, 42);
+    rimLight.position.set(-10, 10, -8);
+    scene.add(rimLight);
+
+    const warmFill = new THREE.PointLight(0xffe0b8, 0.95, 38);
+    warmFill.position.set(0, 10, 14);
+    scene.add(warmFill);
+
+    // Materials
+    const walnutTex = makeWoodTexture('#402415', '#221007');
+    const frameTex = makeWoodTexture('#2b160c', '#140a05');
+    const marbleTex = makeMarbleTexture();
+
+    const matMarble = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.25, metalness: 0.15 });
+    const matBoardFloor = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.35, metalness: 0.08 });
+    const matFrame = new THREE.MeshStandardMaterial({ map: frameTex, roughness: 0.32, metalness: 0.12 });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xdcb44a, roughness: 0.22, metalness: 0.92 });
+    const matBurgundy = new THREE.MeshStandardMaterial({ color: 0x070709, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide });
+    const matPearl = new THREE.MeshStandardMaterial({ color: 0xfbfbfa, roughness: 0.42, metalness: 0.02, side: THREE.DoubleSide });
+    const matEmerald = new THREE.MeshStandardMaterial({ color: 0x163d33, roughness: 0.35, metalness: 0.08 });
+    const matIvory = new THREE.MeshStandardMaterial({ color: 0xf4ead2, roughness: 0.22, metalness: 0.08 });
+    const matObsidian = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.28, metalness: 0.12 });
+
+    // ==================== BOARD DIMENSIONS & GEOMETRY ====================
+    const BOARD_W = 18.6;
+    const BOARD_D = 13.4;
+    const BAR_W = 1.15;
+    const TRAY_W = 1.05;
+    const WALL_H = 0.95;
+    const HALF_INNER_W = (BOARD_W - BAR_W - TRAY_W * 2 - 1.1) / 2; // wider play quadrants
+    const POINT_W = HALF_INNER_W / 6;
+    const POINT_LEN = 5.05;
+
+    // Dark Marble Table
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 0.8, 64), matMarble);
+    table.position.y = -0.85;
+    table.receiveShadow = true;
+    scene.add(table);
+
+    // Base Board Box
+    const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.6, 0.65, BOARD_D + 0.6), matFrame);
+    baseBoard.position.y = -0.22;
+    baseBoard.receiveShadow = true;
+    baseBoard.castShadow = true;
+    scene.add(baseBoard);
+
+    // Inner Polished Walnut Floor
+    const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W - 0.5, 0.12, BOARD_D - 0.5), matBoardFloor);
+    innerFloor.position.y = 0.08;
+    innerFloor.receiveShadow = true;
+    scene.add(innerFloor);
+
+    // Outer Frame Walls
+    function addWall(w, h, d, x, y, z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matFrame);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      scene.add(m);
+      return m;
+    }
+    const wallY = 0.48;
+    addWall(BOARD_W + 0.6, WALL_H, 0.58, 0, wallY, -BOARD_D / 2 - 0.05);
+    addWall(BOARD_W + 0.6, WALL_H, 0.58, 0, wallY, BOARD_D / 2 + 0.05);
+    addWall(0.58, WALL_H, BOARD_D + 0.6, -BOARD_W / 2 - 0.05, wallY, 0);
+    addWall(0.58, WALL_H, BOARD_D + 0.6, BOARD_W / 2 + 0.05, wallY, 0);
+
+    // Center Bar + AW Royal Emblem
+    const centerBar = addWall(BAR_W, WALL_H + 0.02, BOARD_D, 0, wallY, 0);
+    const awBarMat = new THREE.MeshStandardMaterial({
+      map: makeAWBadgeTexture('#2a160b', true),
+      roughness: 0.25, metalness: 0.45
+    });
+    const awBarPlaque = new THREE.Mesh(new THREE.BoxGeometry(BAR_W - 0.16, 0.04, 3.0), awBarMat);
+    awBarPlaque.position.set(0, wallY + WALL_H / 2 + 0.03, 0);
+    scene.add(awBarPlaque);
+
+    // Side AW Plaques on front and back walls
+    const awSideMat = new THREE.MeshStandardMaterial({
+      map: makeAWBadgeTexture('#28150b', false),
+      roughness: 0.25, metalness: 0.45
+    });
+    const frontPlaque = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.62, 0.05), awSideMat);
+    frontPlaque.position.set(0, wallY, BOARD_D / 2 + 0.36);
+    scene.add(frontPlaque);
+
+    const backPlaque = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.62, 0.05), awSideMat);
+    backPlaque.position.set(0, wallY, -BOARD_D / 2 - 0.36);
+    backPlaque.rotation.y = Math.PI;
+    scene.add(backPlaque);
+
+    // Gold Hinges
+    [-4.1, 4.1].forEach(z => {
+      const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.07, 0.85), matGold);
+      hinge.position.set(0, wallY + WALL_H / 2 + 0.03, z);
+      scene.add(hinge);
+    });
+
+    // Gold Corner Brackets
+    [-1, 1].forEach(sx => {
+      [-1, 1].forEach(sz => {
+        const corner = new THREE.Mesh(new THREE.BoxGeometry(0.95, WALL_H + 0.08, 0.95), matGold);
+        corner.position.set(sx * (BOARD_W / 2 - 0.05), wallY, sz * (BOARD_D / 2 - 0.05));
+        scene.add(corner);
+      });
+    });
+
+    // Bearing-off Tray Dividers (left = P2 off, right = P1 off)
+    const trayXRight = BOARD_W / 2 - TRAY_W / 2 - 0.12;
+    const trayXLeft = -trayXRight;
+    addWall(0.28, WALL_H * 0.82, BOARD_D, BOARD_W / 2 - TRAY_W - 0.25, wallY - 0.08, 0);
+    addWall(0.28, WALL_H * 0.82, BOARD_D, -BOARD_W / 2 + TRAY_W + 0.25, wallY - 0.08, 0);
+
+    // Subtle gold rim trim around inner play field
+    const trimGeo = new THREE.BoxGeometry(BOARD_W + 0.64, 0.08, 0.1);
+    [-BOARD_D / 2 - 0.31, BOARD_D / 2 + 0.31].forEach(z => {
+      const t = new THREE.Mesh(trimGeo, matGold);
+      t.position.set(0, wallY + WALL_H / 2 + 0.01, z);
+      scene.add(t);
+    });
+
+    // Calculate Point X/Z base & direction
+    // Top row: 12..17 (left side), 18..23 (right side) -> Z starts at -5.75, extends +Z
+    // Bottom row: 11..6 (left side), 5..0 (right side) -> Z starts at +5.75, extends -Z
+    const pointCoords = [];
+    const playZEdge = BOARD_D / 2 - 0.42;
+    for (let i = 0; i < 24; i++) {
+      let x = 0, zBase = 0, dirZ = 0;
+      if (i <= 5) {
+        // bottom-right: 0 is far right, 5 is near bar
+        x = (BAR_W / 2 + 0.22) + (5 - i + 0.5) * POINT_W;
+        zBase = playZEdge;
+        dirZ = -1;
+      } else if (i <= 11) {
+        // bottom-left: 6 is near bar, 11 is far left
+        x = -(BAR_W / 2 + 0.22) - (i - 6 + 0.5) * POINT_W;
+        zBase = playZEdge;
+        dirZ = -1;
+      } else if (i <= 17) {
+        // top-left: 12 is far left, 17 is near bar
+        x = -(BAR_W / 2 + 0.22) - (17 - i + 0.5) * POINT_W;
+        zBase = -playZEdge;
+        dirZ = 1;
+      } else {
+        // top-right: 18 is near bar, 23 is far right
+        x = (BAR_W / 2 + 0.22) + (i - 18 + 0.5) * POINT_W;
+        zBase = -playZEdge;
+        dirZ = 1;
+      }
+      pointCoords.push({ x, zBase, dirZ });
+    }
+
+    // Create 24 Inlaid Triangular Points + Hit Boxes
+    const pointHitMeshes = [];
+    const highlightRings = [];
+    const sourceRings = [];
+
+    for (let i = 0; i < 24; i++) {
+      const { x, zBase, dirZ } = pointCoords[i];
+      const triShape = new THREE.Shape();
+      const hw = POINT_W * 0.47;
+      triShape.moveTo(-hw, 0);
+      triShape.lineTo(hw, 0);
+      triShape.lineTo(0, POINT_LEN);
+      triShape.closePath();
+
+      const triGeo = new THREE.ShapeGeometry(triShape);
+      const triMat = (i % 2 === 0) ? matPearl : matBurgundy;
+      const tri = new THREE.Mesh(triGeo, triMat);
+      tri.rotation.set(-Math.PI / 2, 0, dirZ === -1 ? 0 : Math.PI);
+      tri.position.set(x, 0.146, zBase);
+      tri.receiveShadow = true;
+      scene.add(tri);
+
+      // Gold border tip line
+      const borderMat = new THREE.LineBasicMaterial({ color: 0xdcb44a, transparent: true, opacity: 0.55 });
+      const bGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-hw, 0, 0),
+        new THREE.Vector3(0, POINT_LEN, 0),
+        new THREE.Vector3(hw, 0, 0)
+      ]);
+      const line = new THREE.Line(bGeo, borderMat);
+      line.rotation.set(-Math.PI / 2, 0, dirZ === -1 ? 0 : Math.PI);
+      line.position.set(x, 0.15, zBase);
+      scene.add(line);
+
+      // Invisible hit plane for raycasting
+      const hit = new THREE.Mesh(
+        new THREE.PlaneGeometry(POINT_W * 0.96, POINT_LEN + 0.5),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.rotation.x = -Math.PI / 2;
+      hit.position.set(x, 0.25, zBase + dirZ * (POINT_LEN / 2));
+      hit.userData = { type: 'point', idx: i };
+      scene.add(hit);
+      pointHitMeshes.push(hit);
+
+      // Glowing target highlight ring
+      const ringGeo = new THREE.RingGeometry(0.32, 0.48, 32);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffde6a, side: THREE.DoubleSide, transparent: true, opacity: 0.85
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.22, zBase + dirZ * 0.65);
+      ring.visible = false;
+      scene.add(ring);
+      highlightRings.push(ring);
+
+      // Subtle source ring (selectable checker)
+      const sRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.42, 0.52, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffeaa1, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+      );
+      sRing.rotation.x = -Math.PI / 2;
+      sRing.position.set(x, 0.19, zBase + dirZ * 0.55);
+      sRing.visible = false;
+      scene.add(sRing);
+      sourceRings.push(sRing);
+    }
+
+    // Bear-off Tray Hit Meshes + Highlight Rings
+    const bearOffHitP1 = new THREE.Mesh(
+      new THREE.PlaneGeometry(TRAY_W, BOARD_D - 0.8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    bearOffHitP1.rotation.x = -Math.PI / 2;
+    bearOffHitP1.position.set(trayXRight, 0.25, 0);
+    bearOffHitP1.userData = { type: 'off', player: 1 };
+    scene.add(bearOffHitP1);
+
+    const bearOffGlowP1 = new THREE.Mesh(
+      new THREE.PlaneGeometry(TRAY_W - 0.25, 4.4),
+      new THREE.MeshBasicMaterial({ color: 0xffde6a, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    bearOffGlowP1.rotation.x = -Math.PI / 2;
+    bearOffGlowP1.position.set(trayXRight, 0.18, 2.7);
+    bearOffGlowP1.visible = false;
+    scene.add(bearOffGlowP1);
+
+    const bearOffHitP2 = new THREE.Mesh(
+      new THREE.PlaneGeometry(TRAY_W, BOARD_D - 0.8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    bearOffHitP2.rotation.x = -Math.PI / 2;
+    bearOffHitP2.position.set(trayXLeft, 0.25, 0);
+    bearOffHitP2.userData = { type: 'off', player: 2 };
+    scene.add(bearOffHitP2);
+
+    // 3D borne-off count plaques right on each tray floor (clearly shows count eaten: 0..15)
+    function makeTrayCounterCanvas(count, label) {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b110b';
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.strokeStyle = '#e5c158';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 148, 148);
+      ctx.fillStyle = '#ffeaa1';
+      ctx.font = 'bold 68px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(count), 80, 68);
+      ctx.fillStyle = '#e5c158';
+      ctx.font = 'bold 26px Arial, sans-serif';
+      ctx.fillText(label, 80, 124);
+      return c;
+    }
+    const trayCanvasP1 = makeTrayCounterCanvas(0, '/ 15');
+    const trayTexP1 = new THREE.CanvasTexture(trayCanvasP1);
+    const trayPlaqueP1 = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.92),
+      new THREE.MeshBasicMaterial({ map: trayTexP1 })
+    );
+    trayPlaqueP1.rotation.x = -Math.PI / 2;
+    trayPlaqueP1.position.set(trayXRight, 0.165, -0.35);
+    scene.add(trayPlaqueP1);
+
+    const trayCanvasP2 = makeTrayCounterCanvas(0, '/ 15');
+    const trayTexP2 = new THREE.CanvasTexture(trayCanvasP2);
+    const trayPlaqueP2 = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.92),
+      new THREE.MeshBasicMaterial({ map: trayTexP2 })
+    );
+    trayPlaqueP2.rotation.x = -Math.PI / 2;
+    trayPlaqueP2.position.set(trayXLeft, 0.165, 0.35);
+    scene.add(trayPlaqueP2);
+
+    function drawTrayCount(player, count) {
+      const targetCanvas = player === 1 ? trayCanvasP1 : trayCanvasP2;
+      const tex = player === 1 ? trayTexP1 : trayTexP2;
+      const ctx = targetCanvas.getContext('2d');
+      ctx.fillStyle = '#1b110b';
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.strokeStyle = '#e5c158';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 148, 148);
+      ctx.fillStyle = '#ffeaa1';
+      ctx.font = 'bold 68px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(count), 80, 68);
+      ctx.fillStyle = '#e5c158';
+      ctx.font = 'bold 26px Arial, sans-serif';
+      ctx.fillText('/ 15', 80, 124);
+      tex.needsUpdate = true;
+    }
+
+    const bearOffGlowP2 = new THREE.Mesh(
+      new THREE.PlaneGeometry(TRAY_W - 0.25, 4.4),
+      new THREE.MeshBasicMaterial({ color: 0xffde6a, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    bearOffGlowP2.rotation.x = -Math.PI / 2;
+    bearOffGlowP2.position.set(trayXLeft, 0.18, -2.7);
+    bearOffGlowP2.visible = false;
+    scene.add(bearOffGlowP2);
+
+    // ==================== 3D CHECKERS ====================
+    const CHECKER_R = 0.44;
+    const CHECKER_H = 0.22;
+    const checkerMeshes = { 1: [], 2: [] };
+    const activeAnims = []; // {mesh, from, to, t, dur, arc, onDone}
+
+    function createCheckerMesh(player) {
+      const grp = new THREE.Group();
+      const baseMat = player === 1 ? matIvory : matObsidian;
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(CHECKER_R, CHECKER_R * 1.02, CHECKER_H, 28), baseMat);
+      cyl.castShadow = true;
+      cyl.receiveShadow = true;
+      grp.add(cyl);
+
+      // Gold decorative ring on top
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(CHECKER_R * 0.72, 0.025, 10, 28), matGold);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = CHECKER_H / 2 + 0.005;
+      grp.add(ring);
+
+      // Center crown dot
+      const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 16), matGold);
+      dot.position.y = CHECKER_H / 2 + 0.008;
+      grp.add(dot);
+
+      grp.userData = { player };
+      scene.add(grp);
+      return grp;
+    }
+
+    for (let i = 0; i < 15; i++) {
+      checkerMeshes[1].push(createCheckerMesh(1));
+      checkerMeshes[2].push(createCheckerMesh(2));
+    }
+
+    function getCheckerSlotPos(pointIdx, stackIdx, totalInStack) {
+      const { x, zBase, dirZ } = pointCoords[pointIdx];
+      // Layering cleanly even if 15 checkers sit on one point!
+      const perCol = 5;
+      const layer = Math.floor(stackIdx / perCol);
+      const colPos = stackIdx % perCol;
+      const spacing = Math.min(0.84, (POINT_LEN - 0.55) / (perCol - 1));
+      const z = zBase + dirZ * (0.55 + colPos * spacing);
+      const y = 0.14 + CHECKER_H / 2 + layer * (CHECKER_H + 0.015);
+      return new THREE.Vector3(x, y, z);
+    }
+
+    // Crisp non-overlapping tray stack: 5 clearly spaced rows × 3 layers = 15 visible checkers!
+    function getBearOffPos(player, offIdx) {
+      const tx = player === 1 ? trayXRight : trayXLeft;
+      const startZ = player === 1 ? 5.25 : -5.25;
+      const dir = player === 1 ? -1 : 1;
+      const layer = Math.floor(offIdx / 5);
+      const col = offIdx % 5;
+      return new THREE.Vector3(tx, 0.17 + CHECKER_H / 2 + layer * (CHECKER_H + 0.05), startZ + dir * col * 1.02);
+    }
+
+    function syncAllCheckersInstant() {
+      activeAnims.length = 0;
+      const used = { 1: 0, 2: 0 };
+      for (let p = 0; p < 24; p++) {
+        const st = state.points[p];
+        for (let k = 0; k < st.length; k++) {
+          const pl = st[k];
+          const mesh = checkerMeshes[pl][used[pl]++];
+          mesh.position.copy(getCheckerSlotPos(p, k, st.length));
+          mesh.visible = true;
+        }
+      }
+      [1, 2].forEach(pl => {
+        for (let k = 0; k < state.borneOff[pl]; k++) {
+          const mesh = checkerMeshes[pl][used[pl]++];
+          mesh.position.copy(getBearOffPos(pl, k));
+          mesh.visible = true;
+        }
+      });
+    }
+
+    function animateCheckersToState(movedPlayer, onDone) {
+      const used = { 1: 0, 2: 0 };
+      const targets = { 1: [], 2: [] };
+      for (let p = 0; p < 24; p++) {
+        const st = state.points[p];
+        for (let k = 0; k < st.length; k++) {
+          targets[st[k]].push(getCheckerSlotPos(p, k, st.length));
+        }
+      }
+      [1, 2].forEach(pl => {
+        for (let k = 0; k < state.borneOff[pl]; k++) {
+          targets[pl].push(getBearOffPos(pl, k));
+        }
+      });
+
+      let maxDur = 0;
+      [movedPlayer].forEach(pl => {
+        const meshes = checkerMeshes[pl];
+        const dests = targets[pl];
+        const usedMesh = new Array(15).fill(false);
+        const usedDest = new Array(15).fill(false);
+
+        // Pass 1: keep every stationary checker locked in place (ZERO shifting!)
+        for (let d = 0; d < 15; d++) {
+          for (let m = 0; m < 15; m++) {
+            if (usedMesh[m]) continue;
+            if (meshes[m].position.distanceTo(dests[d]) < 0.16) {
+              meshes[m].position.copy(dests[d]);
+              usedMesh[m] = true;
+              usedDest[d] = true;
+              break;
+            }
+          }
+        }
+
+        // Pass 2: animate ONLY the actual checker(s) that changed position
+        const remMeshes = [];
+        const remDests = [];
+        for (let m = 0; m < 15; m++) if (!usedMesh[m]) remMeshes.push(meshes[m]);
+        for (let d = 0; d < 15; d++) if (!usedDest[d]) remDests.push(dests[d]);
+
+        for (let i = 0; i < remMeshes.length; i++) {
+          const mesh = remMeshes[i];
+          const dest = remDests[i];
+          const dur = pl === movedPlayer ? 0.28 : 0.14;
+          maxDur = Math.max(maxDur, dur);
+          activeAnims.push({
+            mesh,
+            from: mesh.position.clone(),
+            to: dest.clone(),
+            t: 0,
+            dur,
+            arc: 0
+          });
+        }
+      });
+      if (maxDur === 0) {
+        if (onDone) onDone();
+      } else {
+        setTimeout(() => { if (onDone) onDone(); }, maxDur * 1000 + 20);
+      }
+    }
+
+    // ==================== 3D DICE ====================
+    const faceOrder = [3, 4, 2, 5, 1, 6]; // +x, -x, +y, -y, +z, -z
+    const diceMatsWhite = faceOrder.map(v => new THREE.MeshStandardMaterial({
+      map: makeDieFaceTexture(v, false), roughness: 0.55, metalness: 0.0
+    }));
+    const diceMatsBlack = faceOrder.map(v => new THREE.MeshStandardMaterial({
+      map: makeDieFaceTexture(v, true), roughness: 0.42, metalness: 0.08
+    }));
+    const diceMeshes = [0, 1].map(idx => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.98, 0.98), diceMatsWhite);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.position.set(idx === 0 ? 2.8 : 4.1, 0.64, 0);
+      m.visible = false;
+      scene.add(m);
+      return m;
+    });
+
+    const FACE_ROTATIONS = {
+      1: new THREE.Euler(-Math.PI / 2, 0, 0),
+      2: new THREE.Euler(0, 0, 0),
+      3: new THREE.Euler(0, 0, Math.PI / 2),
+      4: new THREE.Euler(0, 0, -Math.PI / 2),
+      5: new THREE.Euler(Math.PI, 0, 0),
+      6: new THREE.Euler(Math.PI / 2, 0, 0)
+    };
+
+    const diceAnim = { active: false, t: 0, dur: 0.78, vals: [1, 1], targetPos: [] };
+
+    function triggerDice3D(v1, v2, player) {
+      const mats = player === 2 ? diceMatsBlack : diceMatsWhite;
+      diceMeshes.forEach(m => { m.material = mats; });
+      const sideX = player === 1 ? 2.6 : -3.8;
+      diceAnim.active = true;
+      diceAnim.t = 0;
+      diceAnim.vals = [v1, v2];
+      diceAnim.targetPos = [
+        new THREE.Vector3(sideX + Math.random() * 0.4, 0.64, (Math.random() - 0.5) * 1.2),
+        new THREE.Vector3(sideX + 1.45 + Math.random() * 0.4, 0.64, (Math.random() - 0.5) * 1.2)
+      ];
+      diceMeshes.forEach((m, i) => {
+        m.visible = true;
+        m.position.set(sideX + 0.5 + i * 0.8, 3.6, (Math.random() - 0.5) * 2.0);
+      });
+    }
+
+    // ==================== HIGHLIGHTS & HUD ====================
+    function updateHighlights() {
+      highlightRings.forEach(r => { r.visible = false; });
+      sourceRings.forEach(r => { r.visible = false; });
+      bearOffGlowP1.visible = false;
+      bearOffGlowP2.visible = false;
+      // Subtle physical lift only for the checker currently picked up (no guide rings)
+      if (!state.animating && state.phase === 'playing') {
+        const used = { 1: 0, 2: 0 };
+        for (let p = 0; p < 24; p++) {
+          const st = state.points[p];
+          for (let k = 0; k < st.length; k++) {
+            const pl = st[k];
+            const mesh = checkerMeshes[pl][used[pl]++];
+            const slot = getCheckerSlotPos(p, k, st.length);
+            const lift = (state.selectedPoint === p && k === st.length - 1) ? 0.28 : 0;
+            mesh.position.set(slot.x, slot.y + lift, slot.z);
+          }
+        }
+      }
+    }
+
+    function showToast(msg, ms = 1900) {
+      const el = document.getElementById('toast');
+      el.firstElementChild.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.opacity = '0'; }, ms);
+    }
+
+    function getMatchTarget() {
+      return state.rule === 'mahbousa' ? 3 : 31;
+    }
+
+    function updateTrayBadges() {
+      if (typeof drawTrayCount === 'function') {
+        drawTrayCount(1, state.borneOff[1]);
+        drawTrayCount(2, state.borneOff[2]);
+      }
+    }
+
+    function updateHUD() {
+      const target = getMatchTarget();
+      document.getElementById('p1-off').textContent = state.borneOff[1];
+      document.getElementById('p2-off').textContent = state.borneOff[2];
+      document.getElementById('p1-score').textContent = state.matchScore[1];
+      document.getElementById('p2-score').textContent = state.matchScore[2];
+      document.getElementById('target-score-p1').textContent = target;
+      document.getElementById('target-score-p2').textContent = target;
+      updateTrayBadges();
+      document.getElementById('rule-badge').textContent = state.rule === 'mahbousa' ? 'محبوسة' : 'طاولة 31';
+
+      const p1Label = state.mode === 'ai' ? 'أنت (العاج)' : (state.mode === 'online' ? 'لاعب 1 (العاج)' : 'لاعب 1 (العاج)');
+      const p2Label = state.mode === 'ai' ? 'الكمبيوتر (الأوبسيديان)' : 'لاعب 2 (الأوبسيديان)';
+      document.getElementById('p1-label').textContent = p1Label;
+      document.getElementById('p2-label').textContent = p2Label;
+
+      const p1Card = document.getElementById('p1-card');
+      const p2Card = document.getElementById('p2-card');
+      p1Card.style.boxShadow = state.turn === 1 ? '0 0 18px rgba(212,175,55,0.65)' : '';
+      p2Card.style.boxShadow = state.turn === 2 ? '0 0 18px rgba(212,175,55,0.65)' : '';
+
+      const ti = document.getElementById('turn-indicator');
+      if (state.turn === 1) {
+        ti.textContent = state.mode === 'ai' ? 'دورك (العاج)' : 'دور العاج';
+      } else {
+        ti.textContent = state.mode === 'ai' ? 'دور الكمبيوتر...' : 'دور الأوبسيديان';
+      }
+
+      const dd = document.getElementById('dice-display');
+      dd.innerHTML = '';
+      state.diceDisplay.forEach((d, idx) => {
+        const div = document.createElement('div');
+        const isBlackChip = state.openingRoll ? (idx === 1) : (state.turn === 2);
+        div.className = 'dice-chip' + (d.used ? ' used' : '');
+        if (isBlackChip) {
+          div.style.background = 'linear-gradient(145deg, #25252b, #08080a)';
+          div.style.color = d.val === 1 ? '#ff4757' : '#ffffff';
+          div.style.borderColor = '#e5c158';
+        } else {
+          div.style.color = d.val === 1 ? '#d11226' : '#0b0b0e';
+        }
+        div.textContent = d.val;
+        dd.appendChild(div);
+      });
+
+      const isMyTurn = (state.mode !== 'ai' || state.turn === 1) && (state.mode !== 'online' || state.turn === state.myOnlinePlayer);
+      const rollBtn = document.getElementById('roll-btn');
+      if (state.phase === 'playing' && state.openingRoll) {
+        const expectedPlayer = state.openingStage === 'p1' ? 1 : 2;
+        const canClickOpening = !state.rolling &&
+          (state.mode !== 'ai' || expectedPlayer === 1) &&
+          (state.mode !== 'online' || expectedPlayer === state.myOnlinePlayer);
+        rollBtn.classList.remove('hidden');
+        rollBtn.disabled = !canClickOpening;
+        rollBtn.textContent = expectedPlayer === 1 ? 'ارمِ قرعة العاج' : 'ارمِ قرعة الأوبسيديان';
+        ti.textContent = expectedPlayer === 1 ? 'قرعة: دور العاج' : 'قرعة: دور الأوبسيديان';
+      } else {
+        rollBtn.classList.add('hidden');
+        rollBtn.disabled = true;
+      }
+      document.getElementById('undo-btn').classList.toggle('hidden', state.turnHistory.length === 0 || !isMyTurn || state.phase !== 'playing' || state.openingRoll);
+      if (state.phase === 'playing') saveSessionState();
+    }
+
+    // ==================== GAME FLOW ====================
+    // Unbiased cryptographic die roll (exact 1/6 probability for each face 1..6)
+    function fairDie() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint8Array(1);
+        while (true) {
+          window.crypto.getRandomValues(arr);
+          if (arr[0] < 252) return (arr[0] % 6) + 1;
+        }
+      }
+      return 1 + Math.floor(Math.random() * 6);
+    }
+
+    function doRoll(forcedDice = null, broadcast = true) {
+      if (state.phase !== 'playing' || state.rolled || state.rolling) return;
+      sound.init();
+      sound.diceRoll();
+
+      const d1 = forcedDice ? forcedDice[0] : fairDie();
+      const d2 = forcedDice ? forcedDice[1] : fairDie();
+
+      state.rolling = true;
+      state.selectedPoint = null;
+      state.turnHistory = [];
+      triggerDice3D(d1, d2, state.turn);
+      updateHUD();
+
+      if (broadcast && state.mode === 'online' && state.bc) {
+        state.bc.postMessage({ type: 'roll', room: state.roomCode, dice: [d1, d2], turn: state.turn });
+      }
+
+      setTimeout(() => {
+        state.rolling = false;
+        state.rolled = true;
+        if (d1 === d2) {
+          state.dice = [d1, d1, d1, d1];
+          state.diceDisplay = [1, 2, 3, 4].map(() => ({ val: d1, used: false }));
+          showToast(DOUBLE_NAMES[d1]);
+        } else {
+          state.dice = [d1, d2];
+          state.diceDisplay = [{ val: d1, used: false }, { val: d2, used: false }];
+          showToast(`${DICE_NAMES[Math.max(d1, d2)]} و ${DICE_NAMES[Math.min(d1, d2)]}`);
+        }
+        updateHUD();
+        updateHighlights();
+
+        // Check if player has any legal move
+        if (getAllLegalMoves(state.turn).length === 0) {
+          setTimeout(() => {
+            showToast('لا توجد حركات متاحة! الدور للخصم');
+            endTurn();
+          }, 950);
+          return;
+        }
+
+        if (state.mode === 'ai' && state.turn === 2) {
+          setTimeout(runAITurnStep, 550);
+        }
+      }, 820);
+    }
+
+    function applyMove(move, broadcast = true) {
+      if (state.animating || state.phase !== 'playing') return;
+      state.turnHistory.push(cloneStateSnap());
+
+      // Remove all dice used by this move (supports single die & combined multi-die moves like 4+1 = 5)
+      const usedDice = move.dice ? move.dice : [move.die];
+      for (const dv of usedDice) {
+        const di = state.dice.indexOf(dv);
+        if (di !== -1) state.dice.splice(di, 1);
+        const disp = state.diceDisplay.find(d => !d.used && d.val === dv);
+        if (disp) disp.used = true;
+      }
+
+      // Move checker
+      const mover = state.turn;
+      const checker = state.points[move.from].pop();
+      let pinned = false;
+      if (move.to === 'off') {
+        state.borneOff[mover]++;
+        sound.chime([523, 659]);
+      } else {
+        const dest = state.points[move.to];
+        if (state.rule === 'mahbousa' && dest.length === 1 && dest[0] !== mover) {
+          pinned = true;
+          sound.chime([392, 587]);
+        } else {
+          sound.woodClack(mover === 1 ? 1.0 : 0.85, 0.28);
+        }
+        dest.push(checker);
+      }
+
+      if (pinned) showToast('حبست حجر الخصم!');
+
+      state.selectedPoint = null;
+      state.animating = true;
+      updateHUD();
+      updateHighlights();
+
+      if (broadcast && state.mode === 'online' && state.bc) {
+        state.bc.postMessage({ type: 'move', room: state.roomCode, move, turn: mover });
+      }
+
+      animateCheckersToState(mover, () => {
+        state.animating = false;
+        const win = checkWinCondition(mover);
+        if (win) {
+          finishGame(win.winner, win.reason);
+          return;
+        }
+        if (state.dice.length === 0 || getAllLegalMoves(state.turn).length === 0) {
+          if (state.dice.length > 0) showToast('لا توجد حركات أخرى متاحة');
+          setTimeout(endTurn, 420);
+        } else {
+          updateHUD();
+          updateHighlights();
+          if (state.mode === 'ai' && state.turn === 2) {
+            setTimeout(runAITurnStep, 460);
+          }
+        }
+      });
+    }
+
+    function endTurn() {
+      if (state.phase !== 'playing') return;
+      state.turn = state.turn === 1 ? 2 : 1;
+      state.rolled = false;
+      state.dice = [];
+      state.diceDisplay = [];
+      state.selectedPoint = null;
+      state.turnHistory = [];
+      updateHUD();
+      updateHighlights();
+
+      // Auto-roll dice at the start of every turn for both players
+      if (state.mode === 'online') {
+        if (state.turn === state.myOnlinePlayer) {
+          setTimeout(() => doRoll(null, true), 550);
+        }
+      } else {
+        setTimeout(() => doRoll(null, false), 550);
+      }
+    }
+
+    function finishGame(winner, reason) {
+      state.phase = 'won';
+      state.lastWinner = winner;
+      const loser = winner === 1 ? 2 : 1;
+      const target = getMatchTarget();
+      let ptsEarned = 1;
+      let bonusNote = '';
+
+      if (state.rule === 'mahbousa') {
+        // Mahbousa: 1 pt normal win, 2 pts if opponent bore off 0 checkers (مارس) or instant trap (مسك الحجر)
+        const isMars = state.borneOff[loser] === 0;
+        ptsEarned = isMars ? 2 : 1;
+        bonusNote = isMars ? ' (نقطتين — الخصم مأكلش!)' : ' (+1 نقطة)';
+      } else {
+        // Tawla 31: winner earns the number of checkers opponent still has left on the board, playing to 31!
+        ptsEarned = Math.max(1, 15 - state.borneOff[loser]);
+        bonusNote = ` (+${ptsEarned} نقطة — متبقي للخصم ${ptsEarned} حجر)`;
+      }
+
+      state.matchScore[winner] += ptsEarned;
+      state.matchOver = state.matchScore[winner] >= target;
+      updateHUD();
+      sound.chime(state.matchOver ? [523, 659, 784, 1046] : [523, 659, 784]);
+
+      const modal = document.getElementById('win-modal');
+      const title = document.getElementById('win-title');
+      const rematchBtn = document.getElementById('rematch-btn');
+      const wName = state.mode === 'ai'
+        ? (winner === 1 ? 'أنت (العاج)' : 'الكمبيوتر')
+        : (winner === 1 ? 'لاعب العاج' : 'لاعب الأوبسيديان');
+
+      if (state.matchOver) {
+        title.textContent = state.rule === 't31'
+          ? `فاز ${wName} بفورة 31!`
+          : `فاز ${wName} بالمباراة (${state.matchScore[winner]}/3)!`;
+        rematchBtn.textContent = state.rule === 't31' ? 'فورة جديدة' : 'مباراة جديدة';
+      } else {
+        title.textContent = `كسب ${wName} الدور${bonusNote}`;
+        rematchBtn.textContent = 'الجولة التالية';
+      }
+      document.getElementById('win-reason').textContent = `${reason} — النتيجة: العاج ${state.matchScore[1]} / الأوبسيديان ${state.matchScore[2]} (الهدف: ${target})`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateHighlights();
+    }
+
+    // ==================== SMART AI EVALUATOR ====================
+    function scoreAIMove(m) {
+      let score = 0;
+      if (m.to === 'off') return 120 + m.die * 2;
+      const dest = state.points[m.to];
+      const fromStack = state.points[m.from];
+
+      // Moving forward steadily
+      score += m.die * 1.4;
+      // Escaping starting point early
+      if (m.from === 0) score += 12;
+      // Pinning opponent checker in Mahbousa!
+      if (state.rule === 'mahbousa' && dest.length === 1 && dest[0] === 1) {
+        score += 45;
+        if (m.to === 23) score += 200; // Instant win check!
+        if (m.to >= 18) score += 18;
+      }
+      // Building a safe point (stack of 2+)
+      if (dest.length === 1 && dest[0] === 2) score += 16;
+      // Avoid leaving a single vulnerable blot in Mahbousa
+      if (state.rule === 'mahbousa' && fromStack.length === 2 && fromStack[0] === 2) score -= 9;
+      // Don't unnecessarily unpin an opponent checker deep in board
+      if (state.rule === 'mahbousa' && fromStack.length === 2 && fromStack[0] === 1) score -= 24;
+      // Reaching home board
+      if (m.to >= 18 && m.from < 18) score += 14;
+      return score + Math.random() * 4;
+    }
+
+    function runAITurnStep() {
+      if (state.phase !== 'playing' || state.turn !== 2 || state.animating) return;
+      const moves = getAllLegalMoves(2);
+      if (!moves.length) {
+        endTurn();
+        return;
+      }
+      moves.sort((a, b) => scoreAIMove(b) - scoreAIMove(a));
+      applyMove(moves[0], false);
+    }
+
+    // ==================== INTERACTION (RAYCAST + ORBIT) ====================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function handleTap(clientX, clientY) {
+      if (state.phase !== 'playing' || !state.rolled || state.rolling || state.animating) return;
+      if (state.mode === 'ai' && state.turn === 2) return;
+      if (state.mode === 'online' && state.turn !== state.myOnlinePlayer) return;
+
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const targets = [...pointHitMeshes, bearOffHitP1, bearOffHitP2];
+      const hits = raycaster.intersectObjects(targets, false);
+      if (!hits.length) {
+        state.selectedPoint = null;
+        updateHighlights();
+        return;
+      }
+
+      const data = hits[0].object.userData;
+      const all = getAllLegalMoves(state.turn);
+
+      if (data.type === 'off' && state.selectedPoint !== null && data.player === state.turn) {
+        const move = all.find(m => m.from === state.selectedPoint && m.to === 'off');
+        if (move) applyMove(move);
+        return;
+      }
+
+      if (data.type === 'point') {
+        const idx = data.idx;
+        if (state.selectedPoint !== null) {
+          const combined = getCombinedMovesFromPoint(state.turn, state.selectedPoint);
+          const move = combined.find(m => m.to === idx);
+          if (move) {
+            applyMove(move);
+            return;
+          }
+        }
+        // Strictly allow selecting ONLY checkers belonging to the player whose turn it is
+        if (pointOwner(idx) !== state.turn) {
+          state.selectedPoint = null;
+          updateHighlights();
+          return;
+        }
+        const canSelect = all.some(m => m.from === idx);
+        state.selectedPoint = (canSelect && state.selectedPoint !== idx) ? idx : null;
+        if (canSelect) sound.woodClack(1.4, 0.08);
+        updateHighlights();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      sound.init();
+      camState.dragging = true;
+      camState.lastX = e.clientX;
+      camState.lastY = e.clientY;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    // Camera locked at a single clear angle for both players (drag orbiting disabled)
+
+    window.addEventListener('pointerup', (e) => {
+      if (!camState.dragging) return;
+      camState.dragging = false;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist < 18) handleTap(e.clientX, e.clientY);
+    });
+
+    // Wheel zoom disabled to keep fixed balanced camera view
+
+    // ==================== UI BUTTON WIRING ====================
+    const ruleMah = document.getElementById('rule-mahbousa-btn');
+    const rule31 = document.getElementById('rule-31-btn');
+    ruleMah.addEventListener('click', () => {
+      state.rule = 'mahbousa';
+      ruleMah.classList.add('active');
+      rule31.classList.remove('active');
+    });
+    rule31.addEventListener('click', () => {
+      state.rule = 't31';
+      rule31.classList.add('active');
+      ruleMah.classList.remove('active');
+    });
+
+    const modeAI = document.getElementById('mode-ai-btn');
+    const modeLocal = document.getElementById('mode-local-btn');
+    const modeOnline = document.getElementById('mode-online-btn');
+    function setModeBtn(activeBtn, m) {
+      [modeAI, modeLocal, modeOnline].forEach(b => b.classList.remove('active'));
+      activeBtn.classList.add('active');
+      state.mode = m;
+    }
+    modeAI.addEventListener('click', () => setModeBtn(modeAI, 'ai'));
+    modeLocal.addEventListener('click', () => setModeBtn(modeLocal, 'local'));
+    modeOnline.addEventListener('click', () => {
+      setModeBtn(modeOnline, 'online');
+      document.getElementById('online-modal').classList.remove('hidden');
+      document.getElementById('online-modal').classList.add('flex');
+    });
+
+    // Online Cross-Device Multiplayer (PeerJS WebRTC + BroadcastChannel fallback for local tabs)
+    let activePeer = null;
+    let activeConn = null;
+
+    function peerIdForCode(code) {
+      return 'aw-tawla-royal-' + String(code).toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function sendNetMessage(payload) {
+      if (activeConn && activeConn.open) {
+        try { activeConn.send(payload); } catch (_) {}
+      }
+      if (state.bc && typeof state.bc.rawPost === 'function') {
+        try { state.bc.rawPost(payload); } catch (_) {}
+      }
+    }
+
+    function handleIncomingNetMessage(msg, isHost, code) {
+      if (!msg || (msg.room && msg.room !== state.roomCode)) return;
+      if (msg.type === 'join' && isHost) {
+        sendNetMessage({ type: 'start', room: code, rule: state.rule });
+        document.getElementById('room-status').textContent = 'تم الاتصال بصاحبك! جاري بدء الجيم...';
+        startMatch(false);
+      } else if (msg.type === 'start' && !isHost) {
+        state.rule = msg.rule;
+        document.getElementById('room-status').textContent = 'تم الاتصال! جاري بدء الجيم...';
+        startMatch(false);
+      } else if (msg.type === 'rematch') {
+        if (msg.matchScore) state.matchScore = msg.matchScore;
+        if (typeof msg.lastWinner === 'number') state.lastWinner = msg.lastWinner;
+        state.matchOver = Boolean(msg.matchOver);
+        startMatch(true, false);
+      } else if (msg.type === 'undo') {
+        if (state.turnHistory.length && !state.animating) {
+          restoreSnap(state.turnHistory.pop());
+          state.selectedPoint = null;
+          syncAllCheckersInstant();
+          updateHUD();
+          updateHighlights();
+        }
+      } else if (msg.type === 'opening_roll') {
+        executeManualOpeningRoll(msg.player, msg.val, false);
+      } else if (msg.type === 'roll') {
+        if (typeof msg.turn === 'number') state.turn = msg.turn;
+        state.openingRoll = false;
+        doRoll(msg.dice, false);
+      } else if (msg.type === 'move') {
+        applyMove(msg.move, false);
+      } else if (msg.type === 'chat') {
+        sendChatOrSticker({ text: msg.text, sticker: msg.sticker, voice: msg.voice }, true, msg.player);
+      } else if (msg.type === 'voice_only') {
+        const nm = msg.player === 1 ? 'العاج' : 'الأوبسيديان';
+        showFloatingVoice(nm, msg.voice);
+        sound.chime([587, 784]);
+      }
+    }
+
+    function attachChannel(code, isHost) {
+      if (activeConn) { try { activeConn.close(); } catch (_) {} activeConn = null; }
+      if (activePeer) { try { activePeer.destroy(); } catch (_) {} activePeer = null; }
+      if (state.bc && typeof state.bc.close === 'function') { try { state.bc.close(); } catch (_) {} }
+
+      state.roomCode = code;
+      state.myOnlinePlayer = isHost ? 1 : 2;
+      const statusEl = document.getElementById('room-status');
+
+      // Unified sender wrapper compatible with all existing `state.bc.postMessage(...)` calls
+      let rawBC = null;
+      if (typeof BroadcastChannel !== 'undefined') {
+        rawBC = new BroadcastChannel('aw_tawla_room_' + code);
+        rawBC.onmessage = (ev) => handleIncomingNetMessage(ev.data, isHost, code);
+      }
+      state.bc = {
+        postMessage: (payload) => sendNetMessage(payload),
+        rawPost: (payload) => { if (rawBC) rawBC.postMessage(payload); },
+        close: () => { if (rawBC) rawBC.close(); }
+      };
+
+      // Cross-device WebRTC connection via PeerJS
+      if (typeof Peer === 'undefined') {
+        statusEl.textContent = `كود الغرفة: ${code} (وضع الشبكة المحلية جاهز)`;
+        return;
+      }
+
+      const hostPeerId = peerIdForCode(code);
+      try {
+        activePeer = isHost ? new Peer(hostPeerId) : new Peer();
+        activePeer.on('open', () => {
+          if (isHost) {
+            statusEl.textContent = `كود الغرفة جاهز: ${code} — في انتظار دخول صاحبك...`;
+          } else {
+            statusEl.textContent = `جاري الاتصال بالغرفة ${code}...`;
+            const conn = activePeer.connect(hostPeerId, { reliable: true });
+            activeConn = conn;
+            conn.on('open', () => {
+              statusEl.textContent = `تم الاتصال بالغرفة ${code}! جاري البدء...`;
+              sendNetMessage({ type: 'join', room: code });
+            });
+            conn.on('data', (data) => handleIncomingNetMessage(data, false, code));
+            conn.on('close', () => showToast('انقطع الاتصال بصاحبك'));
+            conn.on('error', () => { statusEl.textContent = 'تعذر الاتصال بالغرفة، تأكد من الكود والإنترنت'; });
+          }
+        });
+        if (isHost) {
+          activePeer.on('connection', (conn) => {
+            activeConn = conn;
+            conn.on('data', (data) => handleIncomingNetMessage(data, true, code));
+            conn.on('close', () => showToast('انقطع الاتصال بصاحبك'));
+          });
+        }
+        activePeer.on('error', (err) => {
+          const kind = (err && err.type) || '';
+          if (kind === 'peer-unavailable') {
+            statusEl.textContent = `الغرفة ${code} غير موجودة الآن — تأكد أن صديقك فتح الغرفة بنفس الكود`;
+          } else if (kind === 'unavailable-id') {
+            statusEl.textContent = `الكود ${code} مستخدم الآن، اضغط إنشاء غرفة جديدة لكود آخر`;
+          } else {
+            statusEl.textContent = `كود الغرفة: ${code} — جاري استخدام المزامنة المحلية (للإنترنت تأكد من الاتصال)`;
+          }
+        });
+      } catch (_) {
+        statusEl.textContent = `كود الغرفة: ${code} — جاهز للربط`;
+      }
+    }
+
+    function copyTextSafe(txt) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {
+          fallbackCopy(txt);
+        });
+      } else {
+        fallbackCopy(txt);
+      }
+    }
+    function fallbackCopy(txt) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      const code = 'AW-' + Math.floor(1000 + Math.random() * 9000);
+      attachChannel(code, true);
+      document.getElementById('room-status').textContent = `كود الغرفة: ${code} — شاركه مع صاحبك أو ادخل بيه من نافذة تانية`;
+      document.getElementById('join-room-input').value = code;
+      document.getElementById('invite-actions').classList.remove('hidden');
+    });
+
+    const hostUrlInput = document.getElementById('host-url-input');
+    try {
+      const savedUrl = localStorage.getItem('aw_tawla_host_url');
+      if (savedUrl) hostUrlInput.value = savedUrl;
+      else if (window.location.protocol === 'https:' && window.location.origin && window.location.origin !== 'null') {
+        hostUrlInput.value = `${window.location.origin}${window.location.pathname}`;
+      }
+    } catch (_) {}
+    hostUrlInput.addEventListener('input', () => {
+      try { localStorage.setItem('aw_tawla_host_url', hostUrlInput.value.trim()); } catch (_) {}
+    });
+
+    function getInviteLink() {
+      const custom = (hostUrlInput.value || '').trim().replace(/\?.*$/, '');
+      if (/^https?:\/\//i.test(custom)) {
+        return `${custom}?room=${encodeURIComponent(state.roomCode)}`;
+      }
+      if ((window.location.protocol === 'https:' || window.location.protocol === 'http:') && window.location.origin && window.location.origin !== 'null') {
+        return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.roomCode)}`;
+      }
+      return '';
+    }
+
+    function buildInviteText() {
+      const modeName = state.rule === 'mahbousa' ? 'محبوسة' : 'طاولة 31';
+      const link = getInviteLink();
+      return link
+        ? `تعالى العب معايا ${modeName} في طاولة AW الملكية (Ahmed Wagdy)
+كود الغرفة: ${state.roomCode}
+اضغط على اللينك ده للعب فوراً:
+${link}`
+        : `تعالى العب معايا ${modeName} في طاولة AW الملكية (Ahmed Wagdy)
+كود الغرفة: ${state.roomCode}
+(ارفع ملف اللعبة على Netlify Drop أو GitHub Pages وحط الرابط هنا عشان يتبعت لينك شغال)`;
+    }
+
+    document.getElementById('copy-code-btn').addEventListener('click', () => {
+      if (!state.roomCode) return;
+      copyTextSafe(buildInviteText());
+      showToast(`تم نسخ دعوة الغرفة ${state.roomCode}`);
+    });
+
+    document.getElementById('share-wa-btn').addEventListener('click', () => {
+      if (!state.roomCode) return;
+      if (!getInviteLink()) {
+        document.getElementById('room-status').textContent = 'اكتب رابط موقع اللعبة فوق (بعد رفعها) عشان يطلع لينك شغال لصاحبك';
+      }
+      const msg = encodeURIComponent(buildInviteText());
+      window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener,noreferrer');
+    });
+
+    document.getElementById('join-room-btn').addEventListener('click', () => {
+      const code = document.getElementById('join-room-input').value.trim().toUpperCase();
+      if (!code) return;
+      attachChannel(code, false);
+      state.bc && state.bc.postMessage({ type: 'join', room: code });
+      document.getElementById('room-status').textContent = `تم إرسال طلب الانضمام إلى ${code}...`;
+    });
+
+    document.getElementById('close-online-btn').addEventListener('click', () => {
+      document.getElementById('online-modal').classList.add('hidden');
+      document.getElementById('online-modal').classList.remove('flex');
+    });
+
+    function triggerOpeningRoll() {
+      state.openingRoll = true;
+      state.openingStage = 'p1';
+      state.openingVals = { 1: null, 2: null };
+      state.rolling = false;
+      state.rolled = false;
+      state.dice = [];
+      state.diceDisplay = [];
+      diceMeshes[0].visible = false;
+      diceMeshes[1].visible = false;
+      showToast('قرعة البداية: لاعب العاج يرمي زهره أولاً');
+      updateHUD();
+    }
+
+    function executeManualOpeningRoll(player, forcedVal = null, broadcast = true) {
+      if (!state.openingRoll || state.rolling || state.openingStage !== (player === 1 ? 'p1' : 'p2')) return;
+      sound.init();
+      sound.diceRoll();
+      const val = forcedVal !== null ? forcedVal : fairDie();
+      state.rolling = true;
+      state.openingVals[player] = val;
+      updateHUD();
+
+      if (broadcast && state.mode === 'online' && state.bc) {
+        state.bc.postMessage({ type: 'opening_roll', room: state.roomCode, player, val });
+      }
+
+      // Animate ONLY this player's die on their half of the board
+      const dieIdx = player === 1 ? 0 : 1;
+      const targetX = player === 1 ? 3.2 : -3.2;
+      diceAnim.active = true;
+      diceAnim.t = 0;
+      diceAnim.vals[dieIdx] = val;
+      diceAnim.targetPos[dieIdx] = new THREE.Vector3(targetX, 0.64, 0.0);
+      if (!diceAnim.targetPos[1 - dieIdx]) diceAnim.targetPos[1 - dieIdx] = new THREE.Vector3(-targetX, 0.64, 0.0);
+      diceMeshes[dieIdx].material = player === 2 ? diceMatsBlack : diceMatsWhite;
+      diceMeshes[dieIdx].visible = true;
+      diceMeshes[dieIdx].position.set(targetX, 3.6, 0.4);
+
+      setTimeout(() => {
+        state.rolling = false;
+        const d1 = state.openingVals[1];
+        const d2 = state.openingVals[2];
+        state.diceDisplay = [];
+        if (d1 !== null) state.diceDisplay.push({ val: d1, used: false });
+        if (d2 !== null) state.diceDisplay.push({ val: d2, used: false });
+
+        if (player === 1) {
+          state.openingStage = 'p2';
+          updateHUD();
+          if (state.mode === 'ai') {
+            showToast(`العاج جاب ${d1} — دور الكمبيوتر في القرعة...`);
+            setTimeout(() => executeManualOpeningRoll(2, null, false), 850);
+          } else {
+            showToast(`العاج جاب ${d1} — الآن لاعب الأوبسيديان يرمي`);
+          }
+          return;
+        }
+
+        // Both players rolled!
+        updateHUD();
+        if (d1 === d2) {
+          showToast(`تعادل (${d1} و ${d2})! كل لاعب يعيد القرعة`, 1600);
+          setTimeout(triggerOpeningRoll, 1300);
+          return;
+        }
+
+        const starter = d1 > d2 ? 1 : 2;
+        state.turn = starter;
+        state.openingRoll = false;
+        state.openingStage = null;
+        const starterName = starter === 1 ? 'العاج' : (state.mode === 'ai' ? 'الكمبيوتر' : 'الأوبسيديان');
+        showToast(`${starterName} كسب القرعة (${d1} للعاج مقابل ${d2} للأوبسيديان) ويبدأ!`, 1900);
+        updateHUD();
+        // From now on, every turn rolls automatically!
+        setTimeout(() => doRoll(null, state.mode !== 'online' || state.myOnlinePlayer === starter), 1550);
+      }, 820);
+    }
+
+    function startMatch(isRematch = false, broadcastRematch = true) {
+      sound.init();
+      if (isRematch && broadcastRematch && state.mode === 'online' && state.bc) {
+        state.bc.postMessage({
+          type: 'rematch',
+          room: state.roomCode,
+          lastWinner: state.lastWinner,
+          matchScore: state.matchScore,
+          matchOver: state.matchOver
+        });
+      }
+      if (!isRematch || state.matchOver) {
+        state.lastWinner = null;
+        state.matchScore = { 1: 0, 2: 0 };
+        state.matchOver = false;
+      }
+      document.getElementById('lobby-overlay').classList.add('hidden');
+      document.getElementById('online-modal').classList.add('hidden');
+      document.getElementById('online-modal').classList.remove('flex');
+      document.getElementById('win-modal').classList.add('hidden');
+      document.getElementById('win-modal').classList.remove('flex');
+      document.getElementById('hud-top').classList.remove('hidden');
+      document.getElementById('hud-bottom').classList.remove('hidden');
+      initBoard();
+
+      if (state.lastWinner === 1 || state.lastWinner === 2) {
+        state.turn = state.lastWinner;
+        const wName = state.lastWinner === 1 ? 'العاج' : (state.mode === 'ai' ? 'الكمبيوتر' : 'الأوبسيديان');
+        showToast(`${wName} فاز بالجولة السابقة ويبدأ الأول!`, 1800);
+        updateHUD();
+        setTimeout(() => doRoll(null, state.mode !== 'online' || state.myOnlinePlayer === state.turn), 950);
+      } else if (state.mode === 'online' && state.myOnlinePlayer !== 1) {
+        state.openingRoll = true;
+        state.openingStage = 'p1';
+        state.openingVals = { 1: null, 2: null };
+        updateHUD();
+        showToast('في انتظار لاعب العاج يرمي القرعة...');
+      } else {
+        triggerOpeningRoll();
+      }
+    }
+
+    document.getElementById('start-game-btn').addEventListener('click', () => startMatch(false));
+    document.getElementById('roll-btn').addEventListener('click', () => {
+      if (state.openingRoll && !state.rolling) {
+        const p = state.openingStage === 'p1' ? 1 : 2;
+        executeManualOpeningRoll(p, null, true);
+      }
+    });
+    document.getElementById('undo-btn').addEventListener('click', () => {
+      if (!state.turnHistory.length || state.animating) return;
+      restoreSnap(state.turnHistory.pop());
+      state.selectedPoint = null;
+      syncAllCheckersInstant();
+      updateHUD();
+      updateHighlights();
+      sound.woodClack(0.9, 0.14);
+      if (state.mode === 'online' && state.bc) {
+        state.bc.postMessage({ type: 'undo', room: state.roomCode });
+      }
+    });
+
+
+
+    document.getElementById('mute-btn').addEventListener('click', (e) => {
+      sound.muted = !sound.muted;
+      e.currentTarget.textContent = sound.muted ? '🔇' : '🔊';
+    });
+
+
+    document.getElementById('close-rules-btn').addEventListener('click', () => {
+      document.getElementById('rules-modal').classList.add('hidden');
+      document.getElementById('rules-modal').classList.remove('flex');
+    });
+
+    document.getElementById('menu-btn').addEventListener('click', () => {
+      state.phase = 'lobby';
+      try { localStorage.removeItem('aw_tawla_active_state'); } catch (_) {}
+      try { sessionStorage.removeItem('aw_tawla_active_state'); } catch (_) {}
+      document.getElementById('hud-top').classList.add('hidden');
+      document.getElementById('hud-bottom').classList.add('hidden');
+      chatOpen = false;
+      chatDrawer.classList.add('hidden');
+      document.getElementById('lobby-overlay').classList.remove('hidden');
+    });
+
+    document.getElementById('rematch-btn').addEventListener('click', () => startMatch(true));
+    document.getElementById('win-menu-btn').addEventListener('click', () => {
+      document.getElementById('win-modal').classList.add('hidden');
+      document.getElementById('win-modal').classList.remove('flex');
+      document.getElementById('hud-top').classList.add('hidden');
+      document.getElementById('hud-bottom').classList.add('hidden');
+      document.getElementById('lobby-overlay').classList.remove('hidden');
+    });
+
+
+    // ==================== IN-GAME CHAT & STICKERS ====================
+    const STICKERS = [
+      { id: 'crown', emoji: '👑', label: 'ملكي!' },
+      { id: 'fire', emoji: '🔥', label: 'نار!' },
+      { id: 'lock', emoji: '🔒', label: 'محبوس!' },
+      { id: 'laugh', emoji: '😂', label: 'يا جامد' },
+      { id: 'dice', emoji: '🎲', label: 'شيش بيش' },
+      { id: 'clap', emoji: '👏', label: 'برافو' },
+      { id: 'wow', emoji: '😅', label: 'يا ساتر' },
+      { id: 'gg', emoji: '🤝', label: 'جيم حلو' }
+    ];
+    const QUICK_PHRASES = [
+      'سلام عليكم 👋',
+      'العب يلا! 🎲',
+      'محبوسة يا بطل 😂',
+      'شيش بيش يا معلم!',
+      'حلوة أوي دي 👏',
+      'حظك نار 🔥'
+    ];
+
+    const chatDrawer = document.getElementById('chat-drawer');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatBadge = document.getElementById('chat-badge');
+    let chatOpen = false;
+
+    function spawnStickerBurst(player, emoji, label) {
+      const card = document.getElementById(player === 1 ? 'p1-card' : 'p2-card');
+      const rect = card.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'sticker-burst royal-panel rounded-2xl px-3 py-1.5 flex flex-col items-center shadow-2xl';
+      el.style.left = (rect.left + rect.width / 2) + 'px';
+      el.style.top = (rect.bottom + 8) + 'px';
+      el.innerHTML = `<span class="text-3xl leading-none">${emoji}</span><span class="text-[10px] font-bold text-amber-200 mt-0.5">${label}</span>`;
+      document.getElementById('reaction-layer').appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    function formatSec(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function addChatEntry({ sender, text, sticker, voice, isMe }) {
+      const row = document.createElement('div');
+      row.className = 'flex flex-col ' + (isMe ? 'items-start' : 'items-end');
+      const nameEl = document.createElement('div');
+      nameEl.className = 'text-[10px] text-amber-300/80 font-bold mb-0.5 px-1';
+      nameEl.textContent = sender;
+      row.appendChild(nameEl);
+
+      const bubble = document.createElement('div');
+      if (voice) {
+        bubble.className = 'royal-panel rounded-2xl px-2.5 py-2 flex items-center gap-2 w-48 max-w-[92%] border-amber-400/45';
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'w-7 h-7 rounded-full gold-btn flex items-center justify-center text-xs shrink-0';
+        playBtn.textContent = '▶';
+        const progWrap = document.createElement('div');
+        progWrap.className = 'flex-1 h-1.5 rounded-full bg-black/55 overflow-hidden';
+        const progFill = document.createElement('div');
+        progFill.className = 'h-full bg-amber-300 w-0 transition-all duration-100';
+        progWrap.appendChild(progFill);
+        const durEl = document.createElement('span');
+        durEl.className = 'text-[10px] text-amber-200/85 font-mono shrink-0';
+        durEl.textContent = formatSec(voice.duration || 0);
+
+        const audio = new Audio(voice.dataUrl);
+        audio.addEventListener('timeupdate', () => {
+          const pct = audio.duration && isFinite(audio.duration) ? (audio.currentTime / audio.duration) * 100 : 0;
+          progFill.style.width = Math.min(100, pct) + '%';
+        });
+        audio.addEventListener('ended', () => {
+          playBtn.textContent = '▶';
+          progFill.style.width = '0%';
+        });
+        playBtn.addEventListener('click', () => {
+          if (audio.paused) {
+            audio.play().catch(() => {});
+            playBtn.textContent = '⏸';
+          } else {
+            audio.pause();
+            playBtn.textContent = '▶';
+          }
+        });
+        bubble.appendChild(playBtn);
+        bubble.appendChild(progWrap);
+        bubble.appendChild(durEl);
+      } else if (sticker) {
+        bubble.className = 'royal-panel rounded-2xl px-3 py-2 flex items-center gap-2 border-amber-400/50';
+        bubble.innerHTML = `<span class="text-2xl leading-none">${sticker.emoji}</span><span class="text-xs font-bold text-amber-200">${sticker.label}</span>`;
+      } else {
+        bubble.className = isMe
+          ? 'rounded-2xl rounded-tr-sm px-3 py-1.5 bg-amber-600/35 border border-amber-400/40 text-amber-50 max-w-[92%] break-words'
+          : 'rounded-2xl rounded-tl-sm px-3 py-1.5 bg-black/50 border border-amber-500/25 text-amber-100 max-w-[92%] break-words';
+        bubble.textContent = text;
+      }
+      row.appendChild(bubble);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      if (!chatOpen && !isMe) chatBadge.classList.remove('hidden');
+    }
+
+    function sendChatOrSticker({ text = null, sticker = null, voice = null }, fromRemote = false, remotePlayer = null) {
+      const senderPlayer = fromRemote ? remotePlayer : (state.mode === 'online' ? state.myOnlinePlayer : (state.mode === 'local' ? state.turn : 1));
+      const senderName = senderPlayer === 1
+        ? (state.mode === 'ai' ? 'أنت' : 'لاعب العاج')
+        : (state.mode === 'ai' ? 'الكمبيوتر' : 'لاعب الأوبسيديان');
+      const isMe = !fromRemote && (state.mode !== 'ai' || senderPlayer === 1);
+
+      addChatEntry({ sender: senderName, text, sticker, voice, isMe });
+      if (sticker) {
+        spawnStickerBurst(senderPlayer, sticker.emoji, sticker.label);
+        sound.chime([660, 880]);
+      } else if (voice) {
+        spawnStickerBurst(senderPlayer, '🎤', 'فويس نوت');
+        sound.chime([587, 784]);
+      } else {
+        sound.woodClack(1.6, 0.08);
+      }
+
+      if (!fromRemote && state.mode === 'online' && state.bc) {
+        state.bc.postMessage({ type: 'chat', room: state.roomCode, player: senderPlayer, text, sticker, voice });
+      }
+
+      // Friendly AI reaction when you chat or send a sticker
+      if (!fromRemote && state.mode === 'ai' && senderPlayer === 1 && state.phase === 'playing') {
+        if (Math.random() < 0.72) {
+          setTimeout(() => {
+            const replySticker = STICKERS[Math.floor(Math.random() * STICKERS.length)];
+            addChatEntry({ sender: 'الكمبيوتر', text: null, sticker: replySticker, isMe: false });
+            spawnStickerBurst(2, replySticker.emoji, replySticker.label);
+          }, 900 + Math.random() * 600);
+        }
+      }
+    }
+
+    // Build stickers & quick phrases grids
+    const stickersGrid = document.getElementById('stickers-grid');
+    STICKERS.forEach(st => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dark-btn rounded-xl py-1.5 px-1 flex flex-col items-center gap-0.5 hover:scale-105 transition-transform';
+      btn.innerHTML = `<span class="text-xl leading-none">${st.emoji}</span><span class="text-[9px] text-amber-200/85">${st.label}</span>`;
+      btn.addEventListener('click', () => {
+        sound.init();
+        sendChatOrSticker({ sticker: st });
+      });
+      stickersGrid.appendChild(btn);
+    });
+
+    const phrasesGrid = document.getElementById('phrases-grid');
+    QUICK_PHRASES.forEach(p => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dark-btn rounded-lg py-1.5 px-2 text-[10px] font-bold text-center leading-tight';
+      btn.textContent = p;
+      btn.addEventListener('click', () => {
+        sound.init();
+        sendChatOrSticker({ text: p });
+      });
+      phrasesGrid.appendChild(btn);
+    });
+
+    const tabStickersBtn = document.getElementById('tab-stickers-btn');
+    const tabPhrasesBtn = document.getElementById('tab-phrases-btn');
+    tabStickersBtn.addEventListener('click', () => {
+      tabStickersBtn.classList.add('active');
+      tabPhrasesBtn.classList.remove('active');
+      stickersGrid.classList.remove('hidden');
+      phrasesGrid.classList.add('hidden');
+    });
+    tabPhrasesBtn.addEventListener('click', () => {
+      tabPhrasesBtn.classList.add('active');
+      tabStickersBtn.classList.remove('active');
+      phrasesGrid.classList.remove('hidden');
+      stickersGrid.classList.add('hidden');
+    });
+
+    document.getElementById('chat-toggle-btn').addEventListener('click', () => {
+      sound.init();
+      chatOpen = !chatOpen;
+      chatDrawer.classList.toggle('hidden', !chatOpen);
+      if (chatOpen) chatBadge.classList.add('hidden');
+    });
+    document.getElementById('chat-close-btn').addEventListener('click', () => {
+      chatOpen = false;
+      chatDrawer.classList.add('hidden');
+    });
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      sound.init();
+      const inp = document.getElementById('chat-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      sendChatOrSticker({ text: txt });
+      inp.value = '';
+    });
+
+    // Standalone Voice Note Recorder (outside chat, with floating player!)
+    let mediaRecorder = null;
+    let recChunks = [];
+    let recStream = null;
+    let recStartTime = 0;
+    let recTimerInt = null;
+    let recCanceled = false;
+    const quickMicBtn = document.getElementById('quick-mic-btn');
+    const quickMicIcon = document.getElementById('quick-mic-icon');
+    const quickMicLabel = document.getElementById('quick-mic-label');
+    const quickMicCancel = document.getElementById('quick-mic-cancel');
+
+    function showFloatingVoice(senderName, voice) {
+      const slot = document.getElementById('floating-voice-slot');
+      const wrap = document.createElement('div');
+      wrap.className = 'royal-panel pointer-events-auto rounded-2xl px-3 py-2 flex items-center gap-2.5 shadow-2xl border-amber-400/55';
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'w-7 h-7 rounded-full gold-btn flex items-center justify-center text-xs shrink-0';
+      playBtn.textContent = '▶';
+      const info = document.createElement('div');
+      info.className = 'text-[11px] font-bold text-amber-200 whitespace-nowrap';
+      info.textContent = `🎤 ${senderName} (${formatSec(voice.duration || 0)})`;
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'text-amber-200/70 hover:text-amber-100 text-xs px-1 font-bold';
+      closeBtn.textContent = '✕';
+
+      const audio = new Audio(voice.dataUrl);
+      audio.addEventListener('ended', () => { playBtn.textContent = '▶'; });
+      playBtn.addEventListener('click', () => {
+        if (audio.paused) {
+          audio.play().then(() => { playBtn.textContent = '⏸'; }).catch(() => {
+            showToast('تعذر تشغيل الصوت في هذا المتصفح');
+          });
+        } else {
+          audio.pause();
+          playBtn.textContent = '▶';
+        }
+      });
+      closeBtn.addEventListener('click', () => { audio.pause(); wrap.remove(); });
+      wrap.appendChild(playBtn);
+      wrap.appendChild(info);
+      wrap.appendChild(closeBtn);
+      slot.appendChild(wrap);
+      setTimeout(() => { if (audio.paused && wrap.parentNode) wrap.remove(); }, 18000);
+    }
+
+    function stopRecordingUI() {
+      quickMicBtn.classList.remove('recording-mic');
+      quickMicIcon.textContent = '🎤';
+      quickMicLabel.textContent = 'فويس';
+      quickMicCancel.classList.add('hidden');
+      clearInterval(recTimerInt);
+      if (recStream) {
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+      }
+    }
+
+    quickMicCancel.addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        recCanceled = true;
+        mediaRecorder.stop();
+      }
+      stopRecordingUI();
+    });
+
+    quickMicBtn.addEventListener('click', async () => {
+      sound.init();
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        recCanceled = false;
+        mediaRecorder.stop();
+        stopRecordingUI();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('التسجيل الصوتي غير مدعوم في هذا المتصفح');
+        return;
+      }
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recChunks = [];
+        recCanceled = false;
+        const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+        mediaRecorder = chosenMime ? new MediaRecorder(recStream, { mimeType: chosenMime }) : new MediaRecorder(recStream);
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          if (recCanceled || !recChunks.length) return;
+          const duration = Math.max(1, (Date.now() - recStartTime) / 1000);
+          const finalMime = (mediaRecorder && mediaRecorder.mimeType) || chosenMime || 'audio/webm';
+          const blob = new Blob(recChunks, { type: finalMime });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === 'string') {
+              const voice = { dataUrl: reader.result, duration };
+              const senderPlayer = state.mode === 'online' ? state.myOnlinePlayer : (state.mode === 'local' ? state.turn : 1);
+              const senderName = senderPlayer === 1 ? (state.mode === 'ai' ? 'أنت' : 'العاج') : 'الأوبسيديان';
+              showFloatingVoice(senderName, voice);
+              if (state.mode === 'online' && state.bc) {
+                state.bc.postMessage({ type: 'voice_only', room: state.roomCode, player: senderPlayer, voice });
+              }
+              sound.chime([587, 784]);
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.start();
+        recStartTime = Date.now();
+        quickMicBtn.classList.add('recording-mic');
+        quickMicIcon.textContent = '⏹';
+        quickMicLabel.textContent = '0:00';
+        quickMicCancel.classList.remove('hidden');
+        recTimerInt = setInterval(() => {
+          const sec = (Date.now() - recStartTime) / 1000;
+          quickMicLabel.textContent = formatSec(sec);
+          if (sec >= 15 && mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+            stopRecordingUI();
+          }
+        }, 250);
+      } catch (err) {
+        stopRecordingUI();
+        showToast('اسمح بالوصول للمايكروفون لتسجيل فويس نوت');
+      }
+    });
+
+
+    // ==================== DISTINCT PROCEDURAL BOARD DESIGNS (5 True Architectures) ====================
+    function makeDistinctFloorTexture(designId) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 768;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+
+      if (designId === 'royal' || designId === 'bw_classic') {
+        // Dark Walnut + Golden Arabesque Medallions
+        ctx.fillStyle = '#7b4c2e';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 220; i++) {
+          const y = Math.random() * H;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(130,82,42,0.16)' : 'rgba(16,8,4,0.26)';
+          ctx.lineWidth = 1 + Math.random() * 2.5;
+          ctx.beginPath(); ctx.moveTo(0, y);
+          for (let x = 0; x <= W; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.015 + i) * 4);
+          ctx.stroke();
+        }
+        // Ornate center filigree medallions on both halves
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.save(); ctx.translate(cx, H * 0.5);
+          ctx.strokeStyle = 'rgba(220,180,74,0.52)';
+          ctx.lineWidth = 2.5;
+          for (let r = 0; r < 12; r++) {
+            ctx.rotate(Math.PI / 6);
+            ctx.beginPath(); ctx.ellipse(0, 48, 12, 34, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        });
+      } else if (designId === 'damascene') {
+        // Damascene Star Mosaic Marquetry (traditional Syrian/Levantine inlay!)
+        ctx.fillStyle = '#5a3b28';
+        ctx.fillRect(0, 0, W, H);
+        const step = 64;
+        for (let y = 0; y < H + step; y += step) {
+          for (let x = 0; x < W + step; x += step) {
+            ctx.save(); ctx.translate(x, y);
+            // Diamond tile
+            ctx.fillStyle = ((x + y) / step) % 2 === 0 ? '#784e34' : '#4a2e1e';
+            ctx.beginPath();
+            ctx.moveTo(0, -step/2); ctx.lineTo(step/2, 0); ctx.lineTo(0, step/2); ctx.lineTo(-step/2, 0); ctx.closePath();
+            ctx.fill();
+            // 8-point mother-of-pearl star
+            ctx.fillStyle = 'rgba(235, 220, 190, 0.22)';
+            for (let k = 0; k < 2; k++) {
+              ctx.save(); ctx.rotate(k * Math.PI / 4);
+              ctx.fillRect(-10, -10, 20, 20);
+              ctx.restore();
+            }
+            ctx.strokeStyle = 'rgba(218, 178, 86, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(-14, -14, 28, 28);
+            ctx.restore();
+          }
+        }
+      } else if (designId === 'marble') {
+        // Imperial Art Deco Marble with Crisp Metallic Geometric Lines (zero wood!)
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#6a6d76');
+        g.addColorStop(0.5, '#4c4f57');
+        g.addColorStop(1, '#61646e');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        // White/silver veins
+        for (let i = 0; i < 42; i++) {
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(240,242,248,0.16)' : 'rgba(180,185,195,0.08)';
+          ctx.lineWidth = 0.8 + Math.random() * 3;
+          ctx.beginPath();
+          let x = Math.random() * W, y = 0;
+          ctx.moveTo(x, y);
+          while (y < H) { x += (Math.random() - 0.45) * 48; y += 22 + Math.random() * 32; ctx.lineTo(x, y); }
+          ctx.stroke();
+        }
+        // Art Deco concentric chevron frames on each half
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.strokeStyle = 'rgba(215, 222, 232, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx - 180, H/2 - 120, 360, 240);
+          ctx.beginPath();
+          ctx.moveTo(cx - 150, H/2); ctx.lineTo(cx, H/2 - 90); ctx.lineTo(cx + 150, H/2); ctx.lineTo(cx, H/2 + 90); ctx.closePath();
+          ctx.stroke();
+        });
+      } else if (designId === 'compass') {
+        // Nautical Sapphire Captain's Table with Twin Compass Roses!
+        ctx.fillStyle = '#254370';
+        ctx.fillRect(0, 0, W, H);
+        // Latitude/longitude subtle grid
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.14)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        // Giant gold compass roses
+        [W * 0.25, W * 0.75].forEach(cx => {
+          ctx.save(); ctx.translate(cx, H * 0.5);
+          ctx.strokeStyle = 'rgba(226, 188, 88, 0.55)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, 105, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 92, 0, Math.PI * 2); ctx.stroke();
+          for (let i = 0; i < 8; i++) {
+            ctx.save(); ctx.rotate(i * Math.PI / 4);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(235, 200, 100, 0.45)' : 'rgba(240, 232, 210, 0.28)';
+            ctx.beginPath();
+            ctx.moveTo(0, - (i % 2 === 0 ? 115 : 78));
+            ctx.lineTo(14, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        });
+      } else {
+        // Classic Egyptian Coffeehouse Wood + Double Checkered Border Strip
+        ctx.fillStyle = '#a67142';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 200; i++) {
+          const y = Math.random() * H;
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(42, 20, 6, 0.22)' : 'rgba(185, 132, 74, 0.14)';
+          ctx.lineWidth = 1.5 + Math.random() * 2;
+          ctx.beginPath(); ctx.moveTo(0, y);
+          for (let x = 0; x <= W; x += 36) ctx.lineTo(x, y + Math.sin(x * 0.02 + i) * 3);
+          ctx.stroke();
+        }
+        // Traditional Egyptian diamond inlay stripe across middle
+        const sq = 20;
+        for (let x = 0; x < W; x += sq) {
+          ctx.fillStyle = ((x / sq) % 2 === 0) ? 'rgba(242,226,188,0.45)' : 'rgba(52,24,10,0.55)';
+          ctx.beginPath();
+          ctx.moveTo(x + sq/2, H/2 - 14);
+          ctx.lineTo(x + sq, H/2);
+          ctx.lineTo(x + sq/2, H/2 + 14);
+          ctx.lineTo(x, H/2);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeDistinctFrameTexture(designId) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      if (designId === 'damascene') {
+        ctx.fillStyle = '#1b110c';
+        ctx.fillRect(0, 0, 512, 128);
+        for (let x = 0; x < 512; x += 24) {
+          ctx.fillStyle = (x / 24) % 2 === 0 ? '#d8c59e' : '#5e3922';
+          ctx.fillRect(x, 10, 18, 14);
+          ctx.fillRect(x, 104, 18, 14);
+        }
+      } else if (designId === 'marble') {
+        ctx.fillStyle = '#1c1d22';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#cfd4dc';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 8, 504, 112);
+      } else if (designId === 'compass') {
+        ctx.fillStyle = '#0f1b2e';
+        ctx.fillRect(0, 0, 512, 128);
+        // Rope gold border
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([14, 6]);
+        ctx.strokeRect(6, 12, 500, 104);
+      } else if (designId === 'egyptian') {
+        ctx.fillStyle = '#472812';
+        ctx.fillRect(0, 0, 512, 128);
+        for (let x = 0; x < 512; x += 16) {
+          ctx.fillStyle = (x / 16) % 2 === 0 ? '#ebd5aa' : '#2a1609';
+          ctx.fillRect(x, 0, 16, 14);
+          ctx.fillRect(x, 114, 16, 14);
+        }
+      } else {
+        ctx.fillStyle = '#2b160c';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = 'rgba(212,175,55,0.5)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(8, 14, 496, 100);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const BOARD_THEMES = [
+      {
+        id: 'bw_classic',
+        name: 'أبيض وأسود كلاسيك',
+        desc: 'مثلثات أبيض وفحمي صافي',
+        swatch: ['#fbfbfa', '#070709'],
+        ptA: 0xfbfbfa, ptB: 0x070709, metal: 0xebca63, badgeBg: '#3d2415', bg: 0x3a2a20,
+        roughFloor: 0.34, metalFloor: 0.10
+      },
+      {
+        id: 'royal',
+        name: 'قصر AW العنابي',
+        desc: 'أرابيسك ذهبي وعنابي',
+        swatch: ['#f7ecd6', '#7d192b'],
+        ptA: 0xf7ecd6, ptB: 0x7d192b, metal: 0xebca63, badgeBg: '#4a1b23', bg: 0x3a2426,
+        roughFloor: 0.34, metalFloor: 0.10
+      },
+      {
+        id: 'damascene',
+        name: 'زمردي شامي',
+        desc: 'فسيفساء نجوم وأخضر ملكي',
+        swatch: ['#f2e8cf', '#0d4a3a'],
+        ptA: 0xf2e8cf, ptB: 0x0d4a3a, metal: 0xe0b563, badgeBg: '#12382d', bg: 0x20332d,
+        roughFloor: 0.30, metalFloor: 0.14
+      },
+      {
+        id: 'compass',
+        name: 'بوصلة القبطان',
+        desc: 'لازورد بحري وبوصلة ذهبية',
+        swatch: ['#f5efe0', '#16386b'],
+        ptA: 0xf5efe0, ptB: 0x16386b, metal: 0xf0cf6d, badgeBg: '#16325c', bg: 0x202e47,
+        roughFloor: 0.28, metalFloor: 0.22
+      },
+      {
+        id: 'marble',
+        name: 'رخام آرت ديكو',
+        desc: 'رخام وبلاتين بدون خشب',
+        swatch: ['#fafaf8', '#09090c'],
+        ptA: 0xfafaf8, ptB: 0x09090c, metal: 0xe6eaf0, badgeBg: '#2e3038', bg: 0x3d3f47,
+        roughFloor: 0.14, metalFloor: 0.32
+      },
+      {
+        id: 'egyptian',
+        name: 'طاولة القهوة المصرية',
+        desc: 'خشب بلوط ومعينات صدف',
+        swatch: ['#f3e2be', '#5e2f12'],
+        ptA: 0xf3e2be, ptB: 0x5e2f12, metal: 0xe3b259, badgeBg: '#4d2810', bg: 0x453020,
+        roughFloor: 0.42, metalFloor: 0.05
+      }
+    ];
+    let currentThemeId = 'royal';
+
+    function applyBoardTheme(themeId) {
+      const t = BOARD_THEMES.find(x => x.id === themeId) || BOARD_THEMES[0];
+      currentThemeId = t.id;
+      matBoardFloor.map = makeDistinctFloorTexture(t.id);
+      matBoardFloor.roughness = t.roughFloor;
+      matBoardFloor.metalness = t.metalFloor;
+      matBoardFloor.needsUpdate = true;
+
+      matFrame.map = makeDistinctFrameTexture(t.id);
+      matFrame.needsUpdate = true;
+
+      matPearl.color.setHex(t.ptA);
+      matBurgundy.color.setHex(t.ptB);
+      matGold.color.setHex(t.metal);
+      awBarMat.map = makeAWBadgeTexture(t.badgeBg, true);
+      awBarMat.needsUpdate = true;
+      awSideMat.map = makeAWBadgeTexture(t.badgeBg, false);
+      awSideMat.needsUpdate = true;
+      scene.background.setHex(t.bg);
+      scene.fog.color.setHex(t.bg);
+      renderThemePickers();
+      saveSessionState();
+    }
+
+    function renderThemePickers() {
+      const lobbyWrap = document.getElementById('lobby-themes');
+      const modalWrap = document.getElementById('modal-themes');
+      if (lobbyWrap) {
+        lobbyWrap.innerHTML = '';
+        BOARD_THEMES.forEach(t => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = `${t.name} — ${t.desc}`;
+          btn.className = 'rounded-xl p-1 border-2 transition-transform hover:scale-105 ' + (t.id === currentThemeId ? 'border-amber-300' : 'border-amber-500/25');
+          btn.innerHTML = `<div class="h-6 rounded-lg overflow-hidden flex"><span class="flex-1" style="background:${t.swatch[0]}"></span><span class="flex-1" style="background:${t.swatch[1]}"></span></div>`;
+          btn.addEventListener('click', () => {
+            sound.init();
+            sound.woodClack(1.3, 0.08);
+            applyBoardTheme(t.id);
+          });
+          lobbyWrap.appendChild(btn);
+        });
+      }
+      if (modalWrap) {
+        modalWrap.innerHTML = '';
+        BOARD_THEMES.forEach(t => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dark-btn rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold ' + (t.id === currentThemeId ? 'active' : '');
+          btn.innerHTML = `<div class="text-right"><div>${t.name}</div><div class="text-[10px] font-normal text-amber-200/70">${t.desc}</div></div><span class="flex w-10 h-5 rounded-md overflow-hidden border border-amber-300/40 shrink-0"><span class="flex-1" style="background:${t.swatch[0]}"></span><span class="flex-1" style="background:${t.swatch[1]}"></span></span>`;
+          btn.addEventListener('click', () => {
+            sound.init();
+            sound.woodClack(1.3, 0.08);
+            applyBoardTheme(t.id);
+            document.getElementById('themes-modal').classList.add('hidden');
+            document.getElementById('themes-modal').classList.remove('flex');
+          });
+          modalWrap.appendChild(btn);
+        });
+      }
+    }
+
+    document.getElementById('theme-btn').addEventListener('click', () => {
+      document.getElementById('themes-modal').classList.remove('hidden');
+      document.getElementById('themes-modal').classList.add('flex');
+      renderThemePickers();
+    });
+    document.getElementById('close-themes-btn').addEventListener('click', () => {
+      document.getElementById('themes-modal').classList.add('hidden');
+      document.getElementById('themes-modal').classList.remove('flex');
+    });
+
+    // ==================== PERSISTENCE ACROSS SCREEN ROTATION ====================
+    function saveSessionState() {
+      try {
+        const snap = {
+          rule: state.rule,
+          mode: state.mode,
+          phase: state.phase,
+          turn: state.turn,
+          points: state.points,
+          borneOff: state.borneOff,
+          dice: state.dice,
+          diceDisplay: state.diceDisplay,
+          rolled: state.rolled,
+          lastWinner: state.lastWinner,
+          openingRoll: state.openingRoll,
+          openingStage: state.openingStage,
+          openingVals: state.openingVals,
+          matchScore: state.matchScore,
+          matchOver: state.matchOver,
+          theme: currentThemeId
+        };
+        const json = JSON.stringify(snap);
+        try { localStorage.setItem('aw_tawla_active_state', json); } catch (_) {}
+        try { sessionStorage.setItem('aw_tawla_active_state', json); } catch (_) {}
+      } catch (_) {}
+    }
+
+    function restoreSessionState() {
+      try {
+        let raw = null;
+        try { raw = localStorage.getItem('aw_tawla_active_state'); } catch (_) {}
+        if (!raw) { try { raw = sessionStorage.getItem('aw_tawla_active_state'); } catch (_) {} }
+        if (!raw) return false;
+        const snap = JSON.parse(raw);
+        if (!snap || snap.phase !== 'playing') return false;
+        state.rule = snap.rule || 'mahbousa';
+        state.mode = snap.mode || 'ai';
+        state.phase = 'playing';
+        state.turn = snap.turn || 1;
+        state.points = Array.isArray(snap.points) && snap.points.length === 24 ? snap.points : state.points;
+        state.borneOff = snap.borneOff || { 1: 0, 2: 0 };
+        state.dice = Array.isArray(snap.dice) ? snap.dice : [];
+        state.diceDisplay = Array.isArray(snap.diceDisplay) ? snap.diceDisplay : [];
+        state.rolled = Boolean(snap.rolled);
+        state.lastWinner = snap.lastWinner || null;
+        state.openingRoll = Boolean(snap.openingRoll);
+        state.openingStage = snap.openingStage || null;
+        state.openingVals = snap.openingVals || { 1: null, 2: null };
+        state.matchScore = snap.matchScore || { 1: 0, 2: 0 };
+        state.matchOver = Boolean(snap.matchOver);
+        if (snap.theme) applyBoardTheme(snap.theme);
+        document.getElementById('lobby-overlay').classList.add('hidden');
+        document.getElementById('hud-top').classList.remove('hidden');
+        document.getElementById('hud-bottom').classList.remove('hidden');
+        syncAllCheckersInstant();
+        updateHUD();
+        updateHighlights();
+        return true;
+      } catch (_) { return false; }
+    }
+
+    // Protect WebGL context from mobile screen rotation crashes
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      saveSessionState();
+    }, false);
+    canvas.addEventListener('webglcontextrestored', () => {
+      onResize();
+      applyBoardTheme(currentThemeId);
+      syncAllCheckersInstant();
+    }, false);
+
+    // Re-fit smoothly on mobile orientationchange & persist across any WebView remount
+    window.addEventListener('orientationchange', () => {
+      saveSessionState();
+      setTimeout(onResize, 60);
+      setTimeout(onResize, 260);
+      setTimeout(onResize, 600);
+    });
+    window.addEventListener('pagehide', saveSessionState);
+    window.addEventListener('beforeunload', saveSessionState);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveSessionState();
+      else { onResize(); syncAllCheckersInstant(); }
+    });
+
+    renderThemePickers();
+
+    // ==================== RESIZE & MAIN LOOP ====================
+    function onResize() {
+      const w = window.innerWidth || document.documentElement.clientWidth;
+      const h = window.innerHeight || document.documentElement.clientHeight;
+      if (!w || !h || w < 10 || h < 10) return;
+      camera.aspect = w / h;
+      // Dynamically compute exact camera distance so the entire 3D Tawla board fills the screen
+      const aspect = w / Math.max(1, h);
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      const tanHalfV = Math.tan(fovRad / 2);
+      const tanHalfH = tanHalfV * aspect;
+      const distV = (14.8 / 2) / tanHalfV; // board depth + tiny margin
+      const distH = (19.9 / 2) / tanHalfH; // board width + tiny margin
+      const fitDist = Math.max(distV, distH) * 1.04;
+      camState.targetTheta = FIXED_CAM.theta;
+      camState.targetPhi = FIXED_CAM.phi;
+      camState.targetRadius = fitDist;
+      camState.radius = fitDist;
+      camState.phi = FIXED_CAM.phi;
+      camState.theta = FIXED_CAM.theta;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+
+    // Apply default design, restore active game on rotate, OR auto-join ?room=CODE invite link!
+    applyBoardTheme('bw_classic');
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteCode = urlParams.get('room');
+    if (inviteCode) {
+      initBoard();
+      state.phase = 'lobby';
+      setModeBtn(modeOnline, 'online');
+      document.getElementById('online-modal').classList.remove('hidden');
+      document.getElementById('online-modal').classList.add('flex');
+      const cleanCode = inviteCode.trim().toUpperCase();
+      document.getElementById('join-room-input').value = cleanCode;
+      setTimeout(() => attachChannel(cleanCode, false), 350);
+    } else if (!restoreSessionState()) {
+      initBoard();
+      state.phase = 'lobby';
+    }
+    onResize();
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Fixed clear camera angle in lobby and gameplay
+      updateCameraPos(dt);
+
+      // Pulse highlights
+      const pulse = 0.65 + Math.sin(now * 0.006) * 0.25;
+      highlightRings.forEach(r => { if (r.visible) r.material.opacity = pulse; });
+      sourceRings.forEach(r => { if (r.visible) r.material.opacity = 0.35 + Math.sin(now * 0.004) * 0.2; });
+
+      // Checker parabolic animations
+      for (let i = activeAnims.length - 1; i >= 0; i--) {
+        const a = activeAnims[i];
+        a.t += dt;
+        const u = Math.min(1, a.t / a.dur);
+        const ease = 1 - Math.pow(1 - u, 3);
+        a.mesh.position.lerpVectors(a.from, a.to, ease);
+        if (u >= 1) {
+          a.mesh.position.copy(a.to);
+          activeAnims.splice(i, 1);
+        }
+      }
+
+      // Dice tumble physics animation
+      if (diceAnim.active) {
+        diceAnim.t += dt;
+        const u = Math.min(1, diceAnim.t / diceAnim.dur);
+        diceMeshes.forEach((m, i) => {
+          const target = diceAnim.targetPos[i];
+          const bounce = Math.abs(Math.sin(u * Math.PI * 3.0)) * (1 - u) * 2.1;
+          m.position.x += (target.x - m.position.x) * Math.min(1, dt * 7);
+          m.position.z += (target.z - m.position.z) * Math.min(1, dt * 7);
+          m.position.y = target.y + bounce;
+          if (u < 0.78) {
+            m.rotation.x += dt * (12 + i * 2);
+            m.rotation.y += dt * (9 - i * 1.5);
+            m.rotation.z += dt * (7 + i);
+          } else {
+            const targetQuat = new THREE.Quaternion().setFromEuler(FACE_ROTATIONS[diceAnim.vals[i]]);
+            m.quaternion.slerp(targetQuat, Math.min(1, dt * 22));
+          }
+        });
+        if (u >= 1) {
+          diceAnim.active = false;
+          diceMeshes.forEach((m, i) => {
+            m.position.copy(diceAnim.targetPos[i]);
+            m.quaternion.setFromEuler(FACE_ROTATIONS[diceAnim.vals[i]]);
+          });
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    window.addEventListener('load', () => {
+      onResize();
+      requestAnimationFrame(animate);
+    });
+  })();
+  </script>
+</body>
+</html>
