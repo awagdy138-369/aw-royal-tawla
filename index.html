@@ -250,7 +250,7 @@
         <div class="grid grid-cols-2 gap-2">
           <button id="rule-mahbousa-btn" class="dark-btn active rounded-xl py-2.5 px-3 text-sm font-bold flex flex-col items-center gap-0.5">
             <span>محبوسة</span>
-            <span class="text-[10px] font-normal text-amber-200/75">حبس + مسك الحجر</span>
+            <span class="text-[10px] font-normal text-amber-200/75">حبس + نقط</span>
           </button>
           <button id="rule-31-btn" class="dark-btn rounded-xl py-2.5 px-3 text-sm font-bold flex flex-col items-center gap-0.5">
             <span>طاولة 31</span>
@@ -335,7 +335,7 @@
     <div id="p1-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
       <button id="p1-avatar" type="button" class="avatar-btn" title="غيّر صورة اللاعب">👑</button>
       <div class="leading-tight">
-        <div class="text-xs font-bold text-amber-100" id="p1-label">أنت (العاج)</div>
+        <div class="text-xs font-bold text-amber-100 cursor-pointer" id="p1-label" title="اضغط لتغيير الاسم">أنت (العاج)</div>
         <div class="text-[11px] text-amber-200/80">خارج: <span id="p1-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p1-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p1">3</span></div>
       </div>
     </div>
@@ -356,7 +356,7 @@
     <!-- Player 2 -->
     <div id="p2-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
       <div class="leading-tight text-left">
-        <div class="text-xs font-bold text-amber-100" id="p2-label">الكمبيوتر (الأوبسيديان)</div>
+        <div class="text-xs font-bold text-amber-100 cursor-pointer" id="p2-label" title="اضغط لتغيير الاسم">الكمبيوتر (الأوبسيديان)</div>
         <div class="text-[11px] text-amber-200/80">خارج: <span id="p2-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p2-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p2">3</span></div>
       </div>
       <button id="p2-avatar" type="button" class="avatar-btn p2" title="غيّر صورة اللاعب">🎲</button>
@@ -394,6 +394,20 @@
     </div>
   </div>
 
+  <!-- Player Name Editor -->
+  <div id="name-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="royal-panel rounded-3xl w-full max-w-sm p-5 text-center">
+      <h3 class="text-base font-bold gold-text mb-1">اسم اللاعب</h3>
+      <p id="name-modal-sub" class="text-[11px] text-amber-200/70 mb-3">اكتب اسم اللاعب العاج</p>
+      <input id="name-input" type="text" maxlength="16" placeholder="الاسم"
+        class="w-full bg-black/45 border border-amber-500/35 rounded-xl px-3 py-2 text-sm text-amber-100 placeholder-amber-200/30 outline-none focus:border-amber-300 text-center" />
+      <div class="flex gap-2 mt-3">
+        <button id="name-save-btn" class="gold-btn flex-1 py-2 rounded-xl text-sm font-bold">حفظ</button>
+        <button id="name-cancel-btn" class="dark-btn flex-1 py-2 rounded-xl text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Player Avatar Picker -->
   <div id="avatar-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
     <div class="royal-panel rounded-3xl w-full max-w-sm p-5 text-center">
@@ -411,7 +425,7 @@
       <div class="space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
         <div>
           <span class="font-bold text-amber-300">المحبوسة:</span>
-          كل لاعب يبدأ بـ 15 حجر على أول خانة في مساره باتجاهين متعاكسين. مفيش ضرب؛ لو نزلت على حجر واحد للخصم <b>بتحبسه</b> (بتقعد فوقه) وما يتحركش إلا لو شيلت حجارك من عليه. لو حبست آخر حجر متبقي للخصم في خانة بدايته <b>(مسك الحجر)</b> بتكسب فوراً.
+          كل لاعب يبدأ بـ 15 حجر على أول خانة في مساره باتجاهين متعاكسين. مفيش ضرب؛ لو نزلت على حجر واحد للخصم <b>بتحبسه</b> (بتقعد فوقه) وما يتحركش إلا لو شيلت حجارك من عليه. الفوز للي يخرج الـ 15 حجر بتاعته الأول.
         </div>
         <div>
           <span class="font-bold text-amber-300">طاولة 31 (المصرية):</span>
@@ -419,7 +433,7 @@
         </div>
         <div>
           <span class="font-bold text-amber-300">حساب النقاط:</span>
-          في 31 الجولة بتساوي عدد أحجار الخصم اللي لسه ما خرجتش (من 1 لـ 15)، وأول واحد يوصل 31 يكسب الماتش. لو الخصم ما خرجش ولا حجر خالص، دي <b>خشب 15–0</b> وبتساوي 15 نقطة كاملة. وفي المحبوسة الفوز العادي نقطة، والمارس (الخصم ما خرجش ولا حجر) نقطتين، والماتش لـ 3 نقط.
+          في 31 الجولة بتساوي عدد أحجار الخصم اللي لسه ما خرجتش (من 1 لـ 15)، وأول واحد يوصل 31 يكسب الماتش. لو الخصم ما خرجش ولا حجر خالص، دي <b>خشب 15–0</b> وبتساوي 15 نقطة كاملة، وبعدها جولة جديدة. وفي المحبوسة <b>الفورة</b> نقطة، و<b>المرس/الخشب</b> (الخصم ما خرجش ولا حجر) نقطتين، والماتش لـ 3 نقط.
         </div>
         <div>
           <span class="font-bold text-amber-300">الدبل والجمع:</span>
@@ -453,9 +467,11 @@
     <div class="px-2.5 pt-2 pb-1 border-t border-amber-500/20">
       <div class="flex gap-1.5 mb-2">
         <button id="tab-stickers-btn" class="dark-btn active flex-1 rounded-lg py-1 text-[11px] font-bold">استيكرز</button>
+        <button id="tab-emoji-btn" class="dark-btn flex-1 rounded-lg py-1 text-[11px] font-bold">إيموجي</button>
         <button id="tab-phrases-btn" class="dark-btn flex-1 rounded-lg py-1 text-[11px] font-bold">جمل سريعة</button>
       </div>
-      <div id="stickers-grid" class="grid grid-cols-4 gap-1.5 mb-1.5"></div>
+      <div id="stickers-grid" class="grid grid-cols-4 gap-1.5 mb-1.5 max-h-40 overflow-y-auto"></div>
+      <div id="emoji-grid" class="hidden grid grid-cols-7 gap-1 mb-1.5 max-h-40 overflow-y-auto"></div>
       <div id="phrases-grid" class="hidden grid grid-cols-2 gap-1.5 mb-1.5"></div>
     </div>
 
@@ -717,6 +733,7 @@
       matchOver: false,
       aiLevel: 'normal',            // 'easy' | 'normal' | 'hard'
       avatar: { 1: '👑', 2: '🎲' },  // player pictures (emoji avatars)
+      names: { 1: '', 2: '' },       // custom player names (empty = default)
       aiQueue: []                    // remaining moves of the AI's chosen turn
     };
 
@@ -1021,21 +1038,10 @@
     }
 
     function checkWinCondition(lastMover) {
+      // The only way to win a round is to bear off all 15 of your own checkers.
+      // (Pinning the opponent's last checker does NOT win - Ahmed, 25 Dec 2026.)
       if (state.borneOff[lastMover] >= 15) {
         return { winner: lastMover, reason: 'أخرج جميع أحجاره الـ 15 بنجاح!' };
-      }
-      // Mahbousa instant win: "مسك الحجر" - pinning opponent's last checker on their starting point
-      if (state.rule === 'mahbousa') {
-        const opp = lastMover === 1 ? 2 : 1;
-        const oppStart = opp === 1 ? 23 : 0;
-        const st = state.points[oppStart];
-        if (st.length >= 2 && st[0] === opp && st[st.length - 1] === lastMover) {
-          // Ensure opponent has only 1 checker left on their starting point (the trapped one)
-          const oppCountOnStart = st.filter(c => c === opp).length;
-          if (oppCountOnStart === 1) {
-            return { winner: lastMover, reason: 'مسك الحجر! فوز فوري بحبس آخر حجر للخصم في بيت بدايته.' };
-          }
-        }
       }
       return null;
     }
@@ -1659,8 +1665,8 @@
       updateTrayBadges();
       document.getElementById('rule-badge').textContent = state.rule === 'mahbousa' ? 'محبوسة' : 'طاولة 31';
 
-      const p1Label = state.mode === 'ai' ? 'أنت (العاج)' : (state.mode === 'online' ? 'لاعب 1 (العاج)' : 'لاعب 1 (العاج)');
-      const p2Label = state.mode === 'ai' ? 'الكمبيوتر (الأوبسيديان)' : 'لاعب 2 (الأوبسيديان)';
+      const p1Label = playerName(1);
+      const p2Label = playerName(2);
       document.getElementById('p1-label').textContent = p1Label;
       document.getElementById('p2-label').textContent = p2Label;
 
@@ -1864,6 +1870,7 @@
     }
 
     function finishGame(winner, reason) {
+      if (state.phase !== 'playing') return;   // never score the same round twice
       state.phase = 'won';
       state.lastWinner = winner;
       const loser = winner === 1 ? 2 : 1;
@@ -1871,12 +1878,13 @@
       let ptsEarned = 1;
       let bonusNote = '';
       let isKhash = false;
+      const shutout = state.borneOff[loser] === 0;   // الخصم ما خرجش ولا حجر = خشب 15–0
 
       if (state.rule === 'mahbousa') {
-        // Mahbousa: 1 pt normal win, 2 pts if opponent bore off 0 checkers (مارس) or instant trap (مسك الحجر)
-        const isMars = state.borneOff[loser] === 0;
-        ptsEarned = isMars ? 2 : 1;
-        bonusNote = isMars ? ' (نقطتين — الخصم مأكلش!)' : ' (+1 نقطة)';
+        // محبوسة (Ahmed, 25 Dec 2026): الفورة نقطة، والمرس/الخشب نقطتين، والماتش لـ 3.
+        isKhash = shutout;
+        ptsEarned = shutout ? 2 : 1;
+        bonusNote = shutout ? ' (خشب 15–0 — نقطتين)' : ' (فورة — نقطة)';
       } else {
         // Tawla 31: the round is worth the loser's remaining checkers (1..15), playing to 31.
         // Loser with all 15 still on the board = خشب 15–0, the full 15 points.
@@ -1888,8 +1896,12 @@
           : ` (+${ptsEarned} نقطة — متبقي للخصم ${ptsEarned} حجر)`;
       }
 
+      // Match state: a shutout only adds its points. The match ends when a player reaches the target,
+      // never because of the shutout itself. Keep the real total (do not clamp) so the score is honest.
       state.matchScore[winner] += ptsEarned;
       state.matchOver = state.matchScore[winner] >= target;
+      // A match ends exactly on its target: keep the total honest but never show "4/3".
+      if (state.matchOver) state.matchScore[winner] = target;
       updateHUD();
       sound.chime(state.matchOver ? [523, 659, 784, 1046] : [523, 659, 784]);
       if (isKhash) showToast('خشب 15–0! 🔥 الخصم ما خرجش ولا حجر', 2400);
@@ -1899,9 +1911,7 @@
       const modal = document.getElementById('win-modal');
       const title = document.getElementById('win-title');
       const rematchBtn = document.getElementById('rematch-btn');
-      const wName = state.mode === 'ai'
-        ? (winner === 1 ? 'أنت (العاج)' : 'الكمبيوتر')
-        : (winner === 1 ? 'لاعب العاج' : 'لاعب الأوبسيديان');
+      const wName = playerName(winner);
 
       if (state.matchOver) {
         title.textContent = state.rule === 't31'
@@ -1932,7 +1942,6 @@
       // Pinning opponent checker in Mahbousa!
       if (state.rule === 'mahbousa' && dest.length === 1 && dest[0] === 1) {
         score += 45;
-        if (m.to === 23) score += 200; // Instant win check!
         if (m.to >= 18) score += 18;
       }
       // Building a safe point (stack of 2+)
@@ -2019,7 +2028,7 @@
         score -= myPinned * 9;
         const st = pts[oppStart];
         const oppOnStart = st.filter(c => c === opp).length;
-        if (oppOnStart === 1 && st[0] === opp && st[st.length - 1] === player) score += 100000; // مسك الحجر
+        if (oppOnStart === 1 && st[0] === opp && st[st.length - 1] === player) score += 60; // keeps the last checker buried
       } else {
         score += myMadeHome * 4;     // blocked home points slow the opponent
         score += oppPinned * 2;
@@ -2253,6 +2262,50 @@
     });
     renderAvatars();
 
+    // ==================== PLAYER NAMES ====================
+    function defaultName(p) {
+      if (p === 1) return state.mode === 'ai' ? 'أنت (العاج)' : 'العاج';
+      return state.mode === 'ai' ? 'الكمبيوتر (الأوبسيديان)' : 'الأوبسيديان';
+    }
+    function playerName(p) {
+      const custom = state.names && state.names[p];
+      return (custom && custom.trim()) ? custom.trim() : defaultName(p);
+    }
+    let nameEditing = 1;
+    function openNameEditor(p) {
+      sound.init();
+      nameEditing = p;
+      const sub = document.getElementById('name-modal-sub');
+      if (sub) sub.textContent = p === 1 ? 'اكتب اسم اللاعب العاج' : 'اكتب اسم اللاعب الأوبسيديان';
+      const inp = document.getElementById('name-input');
+      inp.value = (state.names && state.names[p]) || '';
+      document.getElementById('name-modal').classList.remove('hidden');
+      document.getElementById('name-modal').classList.add('flex');
+      setTimeout(() => { try { inp.focus(); } catch (_) {} }, 80);
+    }
+    function saveName() {
+      const inp = document.getElementById('name-input');
+      const v = (inp.value || '').trim().slice(0, 16);
+      state.names[nameEditing] = v;
+      document.getElementById('name-modal').classList.add('hidden');
+      document.getElementById('name-modal').classList.remove('flex');
+      updateHUD();
+      saveSessionState();
+      if (state.mode === 'online' && state.bc) {
+        state.bc.postMessage({ type: 'names', room: state.roomCode, names: state.names });
+      }
+    }
+    document.getElementById('p1-label').addEventListener('click', () => openNameEditor(1));
+    document.getElementById('p2-label').addEventListener('click', () => openNameEditor(2));
+    document.getElementById('name-save-btn').addEventListener('click', saveName);
+    document.getElementById('name-cancel-btn').addEventListener('click', () => {
+      document.getElementById('name-modal').classList.add('hidden');
+      document.getElementById('name-modal').classList.remove('flex');
+    });
+    document.getElementById('name-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveName(); }
+    });
+
     // ==================== AUTOMATIC ANIMATED REACTIONS ====================
     const AUTO_EMOTES = {
       pin:    { emojis: ['🔒', '😈', '👑'], label: 'حبس!', big: '🔒' },
@@ -2340,10 +2393,12 @@
       if (!msg || (msg.room && msg.room !== state.roomCode)) return;
       if (msg.type === 'join' && isHost) {
         sendNetMessage({ type: 'start', room: code, rule: state.rule });
+        sendNetMessage({ type: 'names', room: code, names: state.names });
         document.getElementById('room-status').textContent = 'تم الاتصال بصاحبك! جاري بدء الجيم...';
         startMatch(false);
       } else if (msg.type === 'start' && !isHost) {
         state.rule = msg.rule;
+        sendNetMessage({ type: 'names', room: code, names: state.names });
         document.getElementById('room-status').textContent = 'تم الاتصال! جاري بدء الجيم...';
         startMatch(false);
       } else if (msg.type === 'rematch') {
@@ -2367,6 +2422,11 @@
         doRoll(msg.dice, false);
       } else if (msg.type === 'move') {
         applyMove(msg.move, false);
+      } else if (msg.type === 'names') {
+        if (msg.names) {
+          state.names = { 1: msg.names[1] || '', 2: msg.names[2] || '' };
+          updateHUD();
+        }
       } else if (msg.type === 'chat') {
         sendChatOrSticker({ text: msg.text, sticker: msg.sticker, voice: msg.voice }, true, msg.player);
       } else if (msg.type === 'voice_only') {
@@ -2713,15 +2773,39 @@ ${link}`
 
     // ==================== IN-GAME CHAT & STICKERS ====================
     const STICKERS = [
-      { id: 'crown', emoji: '👑', label: 'ملكي!' },
-      { id: 'fire', emoji: '🔥', label: 'نار!' },
-      { id: 'lock', emoji: '🔒', label: 'محبوس!' },
+      { id: 'crown', emoji: '👑', label: 'ملكي' },
+      { id: 'fire', emoji: '🔥', label: 'نار' },
+      { id: 'lock', emoji: '🔒', label: 'محبوس' },
       { id: 'laugh', emoji: '😂', label: 'يا جامد' },
       { id: 'dice', emoji: '🎲', label: 'شيش بيش' },
       { id: 'clap', emoji: '👏', label: 'برافو' },
       { id: 'wow', emoji: '😅', label: 'يا ساتر' },
-      { id: 'gg', emoji: '🤝', label: 'جيم حلو' }
+      { id: 'gg', emoji: '🤝', label: 'جيم حلو' },
+      { id: 'luck', emoji: '🍀', label: 'حظ' },
+      { id: 'power', emoji: '💪', label: 'شدو' },
+      { id: 'chassis', emoji: '🚗', label: 'شاسيه' },
+      { id: 'kebab', emoji: '🍢', label: 'كفتة' },
+      { id: 'wow2', emoji: '😮', label: 'أوه أوه' },
+      { id: 'turtle', emoji: '🐢', label: 'سلحفاة' },
+      { id: 'donkey', emoji: '🫏', label: 'دونكي' },
+      { id: 'elephant', emoji: '🐘', label: 'إليفنت' },
+      { id: 'eat', emoji: '🍽️', label: 'تعالى كل' },
+      { id: 'coffee', emoji: '☕', label: 'فنجان قهوة' },
+      { id: 'tea', emoji: '🍵', label: 'كوباية شاي' },
+      { id: 'mai', emoji: '🙋', label: 'جاي ونجيب مي' },
+      { id: 'abdullah', emoji: '🏃', label: 'يالا ونجيب عبد الله' },
+      { id: 'yasmina', emoji: '💃', label: 'يالا بينا ونجيب ياسمينا' },
+      { id: 'h6', emoji: '🕕', label: 'الساعة 6' },
+      { id: 'h7', emoji: '🕖', label: 'الساعة 7' },
+      { id: 'h8', emoji: '🕗', label: 'الساعة 8' },
+      { id: 'h9', emoji: '🕘', label: 'الساعة 9' },
+      { id: 'h10', emoji: '🕙', label: 'الساعة 10' },
+      { id: 'h11', emoji: '🕚', label: 'الساعة 11' },
+      { id: 'h12', emoji: '🕛', label: 'الساعة 12' }
     ];
+
+    // 132 emojis (Ahmed's list)
+    const EMOJIS = ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚", "😋", "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🥳", "😏", "😒", "😞", "😔", "😟", "😕", "🙁", "☹️", "😣", "😖", "😫", "😩", "🥺", "😢", "😭", "😤", "😠", "😡", "🤭", "🫢", "🤫", "🤥", "😶", "😐", "😑", "😬", "🙄", "😯", "😮", "😲", "🥱", "😴", "🤤", "😵", "👋", "🤚", "✋", "🖖", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👍", "👎", "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💔", "❣️", "💯", "🦁", "🐯", "🐺", "🦊", "🐴", "🐎", "🐘", "🐢", "🐫", "🦂", "🦅", "🐐", "☕", "🍵", "🥤", "🍢", "🍖", "🍗", "🥙", "🍽️", "🍰", "🍬", "🍿", "🥐", "🎲", "👑", "🏆", "⚜️", "🕌", "🕋️", "🌙️", "⭐️", "🔥", "💪", "🍀", "🧿", "✅", "❌", "⚔️", "🎯", "🚗", "🏺", "📿", "🪙"];
     const QUICK_PHRASES = [
       'سلام عليكم 👋',
       'العب يلا! 🎲',
@@ -2743,7 +2827,9 @@ ${link}`
       el.className = 'sticker-burst royal-panel rounded-2xl px-3 py-1.5 flex flex-col items-center shadow-2xl';
       el.style.left = (rect.left + rect.width / 2) + 'px';
       el.style.top = (rect.bottom + 8) + 'px';
-      el.innerHTML = `<span class="text-3xl leading-none">${emoji}</span><span class="text-[10px] font-bold text-amber-200 mt-0.5">${label}</span>`;
+      el.innerHTML = label
+        ? `<span class="text-3xl leading-none">${emoji}</span><span class="text-[10px] font-bold text-amber-200 mt-0.5">${label}</span>`
+        : `<span class="text-4xl leading-none">${emoji}</span>`;
       document.getElementById('reaction-layer').appendChild(el);
       setTimeout(() => el.remove(), 2200);
     }
@@ -2800,7 +2886,9 @@ ${link}`
         bubble.appendChild(durEl);
       } else if (sticker) {
         bubble.className = 'royal-panel rounded-2xl px-3 py-2 flex items-center gap-2 border-amber-400/50';
-        bubble.innerHTML = `<span class="text-2xl leading-none">${sticker.emoji}</span><span class="text-xs font-bold text-amber-200">${sticker.label}</span>`;
+        bubble.innerHTML = sticker.label
+          ? `<span class="text-2xl leading-none">${sticker.emoji}</span><span class="text-xs font-bold text-amber-200">${sticker.label}</span>`
+          : `<span class="text-3xl leading-none">${sticker.emoji}</span>`;
       } else {
         bubble.className = isMe
           ? 'rounded-2xl rounded-tr-sm px-3 py-1.5 bg-amber-600/35 border border-amber-400/40 text-amber-50 max-w-[92%] break-words'
@@ -2875,20 +2963,33 @@ ${link}`
       phrasesGrid.appendChild(btn);
     });
 
+    // Emoji tab: 132 emojis
+    const emojiGrid = document.getElementById('emoji-grid');
+    EMOJIS.forEach(em => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'text-lg leading-none py-1 rounded-lg hover:bg-amber-500/20 transition-colors';
+      btn.textContent = em;
+      btn.addEventListener('click', () => {
+        sound.init();
+        sendChatOrSticker({ sticker: { emoji: em, label: '' } });
+      });
+      emojiGrid.appendChild(btn);
+    });
+
     const tabStickersBtn = document.getElementById('tab-stickers-btn');
+    const tabEmojiBtn = document.getElementById('tab-emoji-btn');
     const tabPhrasesBtn = document.getElementById('tab-phrases-btn');
-    tabStickersBtn.addEventListener('click', () => {
-      tabStickersBtn.classList.add('active');
-      tabPhrasesBtn.classList.remove('active');
-      stickersGrid.classList.remove('hidden');
-      phrasesGrid.classList.add('hidden');
-    });
-    tabPhrasesBtn.addEventListener('click', () => {
-      tabPhrasesBtn.classList.add('active');
-      tabStickersBtn.classList.remove('active');
-      phrasesGrid.classList.remove('hidden');
-      stickersGrid.classList.add('hidden');
-    });
+    function selectChatTab(which) {
+      [[tabStickersBtn, stickersGrid], [tabEmojiBtn, emojiGrid], [tabPhrasesBtn, phrasesGrid]].forEach(([btn, grid]) => {
+        const on = btn === which;
+        btn.classList.toggle('active', on);
+        grid.classList.toggle('hidden', !on);
+      });
+    }
+    tabStickersBtn.addEventListener('click', () => selectChatTab(tabStickersBtn));
+    tabEmojiBtn.addEventListener('click', () => selectChatTab(tabEmojiBtn));
+    tabPhrasesBtn.addEventListener('click', () => selectChatTab(tabPhrasesBtn));
 
     document.getElementById('chat-toggle-btn').addEventListener('click', () => {
       sound.init();
@@ -3478,6 +3579,7 @@ ${link}`
       awSideMat.needsUpdate = true;
       scene.background.setHex(t.bg);
       scene.fog.color.setHex(t.bg);
+      orientBoardText(window.innerHeight > window.innerWidth);
       renderThemePickers();
       saveSessionState();
     }
@@ -3551,6 +3653,7 @@ ${link}`
           matchOver: state.matchOver,
           aiLevel: state.aiLevel,
           avatar: state.avatar,
+          names: state.names,
           theme: currentThemeId
         };
         const json = JSON.stringify(snap);
@@ -3584,6 +3687,7 @@ ${link}`
         state.matchOver = Boolean(snap.matchOver);
         if (snap.aiLevel === 'easy' || snap.aiLevel === 'normal' || snap.aiLevel === 'hard') setAILevel(snap.aiLevel, true);
         if (snap.avatar && snap.avatar[1] && snap.avatar[2]) { state.avatar = snap.avatar; renderAvatars(); }
+        if (snap.names && snap.names[1] !== undefined && snap.names[2] !== undefined) state.names = snap.names;
         state.aiQueue = [];
         if (snap.theme) applyBoardTheme(snap.theme);
         document.getElementById('lobby-overlay').classList.add('hidden');
@@ -3638,22 +3742,45 @@ ${link}`
       const h = window.innerHeight || document.documentElement.clientHeight;
       if (!w || !h || w < 10 || h < 10) return;
       camera.aspect = w / h;
-      // Dynamically compute exact camera distance so the entire 3D Tawla board fills the screen
+      // Dynamically compute exact camera distance so the entire 3D Tawla board fills the screen.
+      // Portrait: the board is turned 90° so its long side runs up the screen instead of leaving
+      // big empty bands above and below.
+      const portrait = h > w;
       const aspect = w / Math.max(1, h);
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
       const tanHalfV = Math.tan(fovRad / 2);
       const tanHalfH = tanHalfV * aspect;
-      const distV = (14.8 / 2) / tanHalfV; // board depth + tiny margin
-      const distH = (19.9 / 2) / tanHalfH; // board width + tiny margin
+      const spanV = portrait ? 19.9 : 14.8;   // what must fit vertically (board width + margin in portrait)
+      const spanH = portrait ? 14.8 : 19.9;   // what must fit horizontally
+      const distV = (spanV / 2) / tanHalfV;
+      const distH = (spanH / 2) / tanHalfH;
       const fitDist = Math.max(distV, distH) * 1.04;
-      camState.targetTheta = FIXED_CAM.theta;
+      const theta = portrait ? Math.PI / 2 : FIXED_CAM.theta;
+      camState.targetTheta = theta;
       camState.targetPhi = FIXED_CAM.phi;
       camState.targetRadius = fitDist;
       camState.radius = fitDist;
       camState.phi = FIXED_CAM.phi;
-      camState.theta = FIXED_CAM.theta;
+      camState.theta = theta;
+      orientBoardText(portrait);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+    }
+
+    // Keep the AW plaque and the tray counters reading upright when the board is turned in portrait
+    function orientBoardText(portrait) {
+      // Only the flat tray counters need turning: the AW bar plaque already reads upright in portrait.
+      const rot = portrait ? -Math.PI / 2 : 0;
+      [trayTexP1, trayTexP2].filter(Boolean).forEach(m => {
+        m.center.set(0.5, 0.5);
+        m.rotation = rot;
+        m.needsUpdate = true;
+      });
+      if (awBarMat && awBarMat.map) {
+        awBarMat.map.center.set(0.5, 0.5);
+        awBarMat.map.rotation = 0;
+        awBarMat.map.needsUpdate = true;
+      }
     }
     window.addEventListener('resize', onResize);
 
