@@ -411,7 +411,7 @@
     <div id="p1-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
       <button id="p1-avatar" type="button" class="avatar-btn" title="غيّر صورة اللاعب">👑</button>
       <div class="leading-tight">
-        <div class="text-xs font-bold text-amber-100 cursor-pointer" id="p1-label" title="اضغط لتغيير الاسم">أنت (العاج)</div>
+        <div class="text-xs font-bold text-amber-100 cursor-pointer" id="p1-label" title="اضغط لتغيير الاسم"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#fbfbfa] border border-amber-300/70 align-middle ml-1"></span>اللاعب الأبيض</div>
         <div class="text-[11px] text-amber-200/80">خارج: <span id="p1-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p1-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p1">3</span></div>
       </div>
     </div>
@@ -432,7 +432,7 @@
     <!-- Player 2 -->
     <div id="p2-card" class="royal-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto transition-all">
       <div class="leading-tight text-left">
-        <div class="text-xs font-bold text-amber-100 cursor-pointer" id="p2-label" title="اضغط لتغيير الاسم">الكمبيوتر (الأوبسيديان)</div>
+        <div class="text-xs font-bold text-amber-100 cursor-pointer" id="p2-label" title="اضغط لتغيير الاسم"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#111114] border border-amber-300/70 align-middle ml-1"></span>اللاعب الأسود</div>
         <div class="text-[11px] text-amber-200/80">خارج: <span id="p2-off" class="font-bold text-amber-300">0</span>/15 • نقاط: <span id="p2-score" class="font-extrabold text-amber-300">0</span>/<span id="target-score-p2">3</span></div>
       </div>
       <button id="p2-avatar" type="button" class="avatar-btn p2" title="غيّر صورة اللاعب">🎲</button>
@@ -474,7 +474,7 @@
   <div id="name-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
     <div class="royal-panel rounded-3xl w-full max-w-sm p-5 text-center">
       <h3 class="text-base font-bold gold-text mb-1">اسم اللاعب</h3>
-      <p id="name-modal-sub" class="text-[11px] text-amber-200/70 mb-3">اكتب اسم اللاعب العاج</p>
+      <p id="name-modal-sub" class="text-[11px] text-amber-200/70 mb-3">اكتب اسم اللاعب الأبيض</p>
       <input id="name-input" type="text" maxlength="16" placeholder="الاسم"
         class="w-full bg-black/45 border border-amber-500/35 rounded-xl px-3 py-2 text-sm text-amber-100 placeholder-amber-200/30 outline-none focus:border-amber-300 text-center" />
       <div class="flex gap-2 mt-3">
@@ -488,7 +488,7 @@
   <div id="avatar-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
     <div class="royal-panel rounded-3xl w-full max-w-sm p-5 text-center">
       <h3 class="text-base font-bold gold-text mb-1">صورة اللاعب</h3>
-      <p id="avatar-modal-sub" class="text-[11px] text-amber-200/70 mb-3">اختر صورة للاعب العاج</p>
+      <p id="avatar-modal-sub" class="text-[11px] text-amber-200/70 mb-3">اختر صورة للاعب الأبيض</p>
       <div id="avatar-grid" class="grid grid-cols-5 gap-2 mb-4"></div>
       <button id="close-avatar-btn" class="dark-btn w-full py-2 rounded-xl text-xs font-bold">إغلاق</button>
     </div>
@@ -1743,10 +1743,10 @@
       updateTrayBadges();
       document.getElementById('rule-badge').textContent = state.rule === 'mahbousa' ? 'محبوسة' : 'طاولة 31';
 
-      const p1Label = playerName(1);
-      const p2Label = playerName(2);
-      document.getElementById('p1-label').textContent = p1Label;
-      document.getElementById('p2-label').textContent = p2Label;
+      // Each side is identified by the colour of its pieces (white / black); the player can tap
+      // the name and type his own, and that is remembered on this device.
+      document.getElementById('p1-label').innerHTML = '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#fbfbfa] border border-amber-300/70 align-middle ml-1"></span>' + escapeHtml(playerName(1));
+      document.getElementById('p2-label').innerHTML = '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#111114] border border-amber-300/70 align-middle ml-1"></span>' + escapeHtml(playerName(2));
 
       const p1Card = document.getElementById('p1-card');
       const p2Card = document.getElementById('p2-card');
@@ -1755,9 +1755,9 @@
 
       const ti = document.getElementById('turn-indicator');
       if (state.turn === 1) {
-        ti.textContent = state.mode === 'ai' ? 'دورك (العاج)' : 'دور العاج';
+        ti.textContent = state.mode === 'ai' ? 'دورك (الأبيض)' : 'دور الأبيض';
       } else {
-        ti.textContent = state.mode === 'ai' ? 'دور الكمبيوتر...' : 'دور الأوبسيديان';
+        ti.textContent = state.mode === 'ai' ? 'دور الكمبيوتر...' : 'دور الأسود';
       }
 
       const dd = document.getElementById('dice-display');
@@ -1786,8 +1786,8 @@
           (state.mode !== 'online' || expectedPlayer === state.myOnlinePlayer);
         rollBtn.classList.remove('hidden');
         rollBtn.disabled = !canClickOpening;
-        rollBtn.textContent = expectedPlayer === 1 ? 'ارمِ قرعة العاج' : 'ارمِ قرعة الأوبسيديان';
-        ti.textContent = expectedPlayer === 1 ? 'قرعة: دور العاج' : 'قرعة: دور الأوبسيديان';
+        rollBtn.textContent = expectedPlayer === 1 ? 'ارمِ قرعة الأبيض' : 'ارمِ قرعة الأسود';
+        ti.textContent = expectedPlayer === 1 ? 'قرعة: دور الأبيض' : 'قرعة: دور الأسود';
       } else {
         rollBtn.classList.add('hidden');
         rollBtn.disabled = true;
@@ -2000,7 +2000,7 @@
         title.textContent = `كسب ${wName} الدور${bonusNote}`;
         rematchBtn.textContent = 'الجولة التالية';
       }
-      document.getElementById('win-reason').textContent = `${reason} — النتيجة: العاج ${state.matchScore[1]} / الأوبسيديان ${state.matchScore[2]} (الهدف: ${target})`;
+      document.getElementById('win-reason').textContent = `${reason} — النتيجة: الأبيض ${state.matchScore[1]} / الأسود ${state.matchScore[2]} (الهدف: ${target})`;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       updateHighlights();
@@ -2326,7 +2326,7 @@
       sound.init();
       avatarEditing = player;
       const sub = document.getElementById('avatar-modal-sub');
-      if (sub) sub.textContent = player === 1 ? 'اختر صورة للاعب العاج' : 'اختر صورة للاعب الأوبسيديان';
+      if (sub) sub.textContent = player === 1 ? 'اختر صورة للاعب الأبيض' : 'اختر صورة للاعب الأسود';
       renderAvatarGrid();
       document.getElementById('avatar-modal').classList.remove('hidden');
       document.getElementById('avatar-modal').classList.add('flex');
@@ -2341,9 +2341,11 @@
     renderAvatars();
 
     // ==================== PLAYER NAMES ====================
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
     function defaultName(p) {
-      if (p === 1) return state.mode === 'ai' ? 'أنت (العاج)' : 'العاج';
-      return state.mode === 'ai' ? 'الكمبيوتر (الأوبسيديان)' : 'الأوبسيديان';
+      return p === 1 ? 'اللاعب الأبيض' : 'اللاعب الأسود';
     }
     function playerName(p) {
       const custom = state.names && state.names[p];
@@ -2354,7 +2356,7 @@
       sound.init();
       nameEditing = p;
       const sub = document.getElementById('name-modal-sub');
-      if (sub) sub.textContent = p === 1 ? 'اكتب اسم اللاعب العاج' : 'اكتب اسم اللاعب الأوبسيديان';
+      if (sub) sub.textContent = p === 1 ? 'اكتب اسم اللاعب الأبيض' : 'اكتب اسم اللاعب الأسود';
       const inp = document.getElementById('name-input');
       inp.value = (state.names && state.names[p]) || '';
       document.getElementById('name-modal').classList.remove('hidden');
@@ -2365,6 +2367,7 @@
       const inp = document.getElementById('name-input');
       const v = (inp.value || '').trim().slice(0, 16);
       state.names[nameEditing] = v;
+      try { localStorage.setItem('aw_tawla_names', JSON.stringify({ 1: state.names[1] || '', 2: state.names[2] || '' })); } catch (_) {}
       document.getElementById('name-modal').classList.add('hidden');
       document.getElementById('name-modal').classList.remove('flex');
       updateHUD();
@@ -2508,7 +2511,7 @@
       } else if (msg.type === 'chat') {
         sendChatOrSticker({ text: msg.text, sticker: msg.sticker, voice: msg.voice }, true, msg.player);
       } else if (msg.type === 'voice_only') {
-        const nm = msg.player === 1 ? 'العاج' : 'الأوبسيديان';
+        const nm = msg.player === 1 ? 'الأبيض' : 'الأسود';
         showFloatingVoice(nm, msg.voice);
         sound.chime([587, 784]);
       }
@@ -2684,7 +2687,7 @@ ${link}`
       state.diceDisplay = [];
       diceMeshes[0].visible = false;
       diceMeshes[1].visible = false;
-      showToast('قرعة البداية: لاعب العاج يرمي زهره أولاً');
+      showToast('قرعة البداية: لاعب الأبيض يرمي زهره أولاً');
       updateHUD();
     }
 
@@ -2725,10 +2728,10 @@ ${link}`
           state.openingStage = 'p2';
           updateHUD();
           if (state.mode === 'ai') {
-            showToast(`العاج جاب ${d1} — دور الكمبيوتر في القرعة...`);
+            showToast(`الأبيض جاب ${d1} — دور الكمبيوتر في القرعة...`);
             setTimeout(() => executeManualOpeningRoll(2, null, false), 850);
           } else {
-            showToast(`العاج جاب ${d1} — الآن لاعب الأوبسيديان يرمي`);
+            showToast(`الأبيض جاب ${d1} — الآن لاعب الأسود يرمي`);
           }
           return;
         }
@@ -2745,7 +2748,7 @@ ${link}`
         state.turn = starter;
         state.openingRoll = false;
         state.openingStage = null;
-        const starterName = starter === 1 ? 'العاج' : (state.mode === 'ai' ? 'الكمبيوتر' : 'الأوبسيديان');
+        const starterName = starter === 1 ? 'الأبيض' : (state.mode === 'ai' ? 'الكمبيوتر' : 'الأسود');
         showToast(`${starterName} كسب القرعة (${d1} للعاج مقابل ${d2} للأوبسيديان) ويبدأ!`, 1900);
         updateHUD();
         // From now on, every turn rolls automatically!
@@ -2781,7 +2784,7 @@ ${link}`
 
       if (state.lastWinner === 1 || state.lastWinner === 2) {
         state.turn = state.lastWinner;
-        const wName = state.lastWinner === 1 ? 'العاج' : (state.mode === 'ai' ? 'الكمبيوتر' : 'الأوبسيديان');
+        const wName = state.lastWinner === 1 ? 'الأبيض' : (state.mode === 'ai' ? 'الكمبيوتر' : 'الأسود');
         showToast(`${wName} فاز بالجولة السابقة ويبدأ الأول!`, 1800);
         updateHUD();
         setTimeout(() => doRoll(null, state.mode !== 'online' || state.myOnlinePlayer === state.turn), 950);
@@ -2790,7 +2793,7 @@ ${link}`
         state.openingStage = 'p1';
         state.openingVals = { 1: null, 2: null };
         updateHUD();
-        showToast('في انتظار لاعب العاج يرمي القرعة...');
+        showToast('في انتظار لاعب الأبيض يرمي القرعة...');
       } else {
         triggerOpeningRoll();
       }
@@ -3039,8 +3042,8 @@ ${link}`
     function sendChatOrSticker({ text = null, sticker = null, voice = null }, fromRemote = false, remotePlayer = null) {
       const senderPlayer = fromRemote ? remotePlayer : (state.mode === 'online' ? state.myOnlinePlayer : (state.mode === 'local' ? state.turn : 1));
       const senderName = senderPlayer === 1
-        ? (state.mode === 'ai' ? 'أنت' : 'لاعب العاج')
-        : (state.mode === 'ai' ? 'الكمبيوتر' : 'لاعب الأوبسيديان');
+        ? (state.mode === 'ai' ? 'أنت' : 'لاعب الأبيض')
+        : (state.mode === 'ai' ? 'الكمبيوتر' : 'لاعب الأسود');
       const isMe = !fromRemote && (state.mode !== 'ai' || senderPlayer === 1);
 
       addChatEntry({ sender: senderName, text, sticker, voice, isMe });
@@ -3245,7 +3248,7 @@ ${link}`
             if (typeof reader.result === 'string') {
               const voice = { dataUrl: reader.result, duration };
               const senderPlayer = state.mode === 'online' ? state.myOnlinePlayer : (state.mode === 'local' ? state.turn : 1);
-              const senderName = senderPlayer === 1 ? (state.mode === 'ai' ? 'أنت' : 'العاج') : 'الأوبسيديان';
+              const senderName = senderPlayer === 1 ? (state.mode === 'ai' ? 'أنت' : 'الأبيض') : 'الأسود';
               showFloatingVoice(senderName, voice);
               if (state.mode === 'online' && state.bc) {
                 state.bc.postMessage({ type: 'voice_only', room: state.roomCode, player: senderPlayer, voice });
@@ -3944,7 +3947,14 @@ ${link}`
       if (shown(topEl)) { const r = topEl.getBoundingClientRect(); if (r.height > 0) topPx = r.height + 12; }
       if (sideBar) botPx = 6;
       else if (shown(botEl)) { const r = botEl.getBoundingClientRect(); if (r.height > 0) botPx = Math.max(8, h - r.top + 6); }
-      const lim = { x: 0.995, y: Math.max(0.3, (h - topPx - botPx) / h) };
+      // In the side-panel landscape layout the controls live in the left margin; reserve the same
+      // strip on both sides so the board stays dead centre with equal margins left and right.
+      let sidePx = 0;
+      if (sideBar && botEl) { const r = botEl.getBoundingClientRect(); if (r.width > 0) sidePx = r.right + 10; }
+      const lim = {
+        x: sidePx > 0 ? Math.max(0.2, 1 - (2 * sidePx) / w) : 0.995,
+        y: Math.max(0.3, (h - topPx - botPx) / h)
+      };
       // Exact fit: the closest camera distance at which the whole board still fits in the free
       // area between the HUD and the action bar, in any orientation.
       const fitDist = fitRadiusFor(theta, phi, look, lim);
@@ -4006,6 +4016,14 @@ ${link}`
       clearTimeout(resizeSettleTimer);
       resizeSettleTimer = setTimeout(onResize, 220);
     });
+
+    // Names the player typed on this device (the defaults are the colours of the pieces)
+    try {
+      const savedNames = JSON.parse(localStorage.getItem('aw_tawla_names') || 'null');
+      if (savedNames && typeof savedNames === 'object') {
+        state.names = { 1: savedNames[1] || '', 2: savedNames[2] || '' };
+      }
+    } catch (_) {}
 
     // Apply default design, restore active game on rotate, OR auto-join ?room=CODE invite link!
     applyBoardTheme('bw_classic');
