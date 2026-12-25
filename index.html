@@ -2498,6 +2498,7 @@
         applyNetSnapshot(msg.snapshot);
         document.getElementById('room-status').textContent = 'رجع الاتصال — الجيم زي ما هو';
       } else if (msg.type === 'start' && !isHost) {
+        stopJoinRetry();
         state.rule = msg.rule;
         sendNetMessage({ type: 'names', room: code, names: state.names });
         document.getElementById('room-status').textContent = 'تم الاتصال! جاري بدء الجيم...';
@@ -2767,6 +2768,9 @@
 
       state.roomCode = code;
       state.myOnlinePlayer = isHost ? 1 : 2;
+      // Remember the waiting room too, not just a running match, so a killed tab comes back
+      // to the same code and the invite link still works.
+      try { localStorage.setItem('aw_tawla_room', JSON.stringify({ code, role: isHost ? 'host' : 'guest' })); } catch (_) {}
       netOutbox.length = 0;
       netConnecting = false;
       netNextAttempt = 0;
@@ -3108,6 +3112,8 @@ ${link}`
       state.phase = 'lobby';
       try { localStorage.removeItem('aw_tawla_active_state'); } catch (_) {}
       try { sessionStorage.removeItem('aw_tawla_active_state'); } catch (_) {}
+      try { localStorage.removeItem('aw_tawla_room'); } catch (_) {}
+      state.roomCode = null;
       document.getElementById('hud-top').classList.add('hidden');
       document.getElementById('hud-bottom').classList.add('hidden');
       chatOpen = false;
@@ -4273,6 +4279,21 @@ ${link}`
       state.phase = 'lobby';
     }
     sessionReady = true;
+    // No invite link and no match to resume: reopen the waiting room we were in, if any.
+    if (!inviteCode && state.phase !== 'playing') {
+      try {
+        const savedRoom = JSON.parse(localStorage.getItem('aw_tawla_room') || 'null');
+        if (savedRoom && savedRoom.code) {
+          setModeBtn(modeOnline, 'online');
+          document.getElementById('join-room-input').value = savedRoom.code;
+          document.getElementById('online-modal').classList.remove('hidden');
+          document.getElementById('online-modal').classList.add('flex');
+          document.getElementById('invite-actions').classList.remove('hidden');
+          document.getElementById('room-status').textContent = `كود الغرفة: ${savedRoom.code} — الغرفة زي ما هي، ابعت اللينك لصاحبك`;
+          setTimeout(() => attachChannel(savedRoom.code, savedRoom.role === 'host'), 400);
+        }
+      } catch (_) {}
+    }
     onResize();
 
     let lastTime = performance.now();
