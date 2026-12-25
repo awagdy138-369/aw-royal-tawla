@@ -2462,21 +2462,41 @@
     }
 
     function sendNetMessage(payload) {
+      let delivered = false;
       if (activeConn && activeConn.open) {
-        try { activeConn.send(payload); } catch (_) {}
+        try { activeConn.send(payload); delivered = true; } catch (_) { delivered = false; }
       }
       if (state.bc && typeof state.bc.rawPost === 'function') {
         try { state.bc.rawPost(payload); } catch (_) {}
+      }
+      // Keep what could not be delivered and send it the moment the room is back.
+      if (!delivered && payload && payload.type !== 'ping' && payload.type !== 'pong' && payload.type !== 'join') {
+        netOutbox.push(payload);
+        if (netOutbox.length > 300) netOutbox.shift();
+        if (!activeConn || !activeConn.open) { netNextAttempt = 0; connectPeer(); }
       }
     }
 
     function handleIncomingNetMessage(msg, isHost, code) {
       if (!msg || (msg.room && msg.room !== state.roomCode)) return;
       if (msg.type === 'join' && isHost) {
-        sendNetMessage({ type: 'start', room: code, rule: state.rule });
-        sendNetMessage({ type: 'names', room: code, names: state.names });
-        document.getElementById('room-status').textContent = 'تم الاتصال بصاحبك! جاري بدء الجيم...';
-        startMatch(false);
+        stopJoinRetry();
+        if (state.phase === 'playing') {
+          // Same room, same match: hand the player the current board instead of starting again.
+          // A repeated join (the guest keeps asking until it hears back) must not restart it.
+          sendRaw({ type: 'sync', room: code, snapshot: netSnapshot() });
+          sendRaw({ type: 'names', room: code, names: state.names });
+          document.getElementById('room-status').textContent = 'رجع الاتصال — الجيم زي ما هو';
+        } else {
+          sendNetMessage({ type: 'start', room: code, rule: state.rule });
+          sendNetMessage({ type: 'names', room: code, names: state.names });
+          document.getElementById('room-status').textContent = 'تم الاتصال بصاحبك! جاري بدء الجيم...';
+          startMatch(false);
+        }
+      } else if (msg.type === 'sync' && !isHost) {
+        stopJoinRetry();
+        applyNetSnapshot(msg.snapshot);
+        document.getElementById('room-status').textContent = 'رجع الاتصال — الجيم زي ما هو';
       } else if (msg.type === 'start' && !isHost) {
         state.rule = msg.rule;
         sendNetMessage({ type: 'names', room: code, names: state.names });
@@ -2517,6 +2537,229 @@
       }
     }
 
+    // ---- Keep-alive, auto-reconnect and state sync for online rooms ----
+    const netOutbox = [];
+    let netConnecting = false;
+    let netLastSeen = Date.now();
+    let netNextAttempt = 0;
+    let netDown = false;
+    let netTickTimer = null;
+
+    function netStatus(msg) {
+      const el = document.getElementById('room-status');
+      if (el && msg) el.textContent = msg;
+    }
+
+    function setNetDown(down, msg) {
+      if (down === netDown) return;
+      netDown = down;
+      if (down) showToast(msg || 'انقطع الاتصال — بجاري إعادة الربط تلقائياً', 2800);
+      else showToast('رجع الاتصال بالغرفة', 2000);
+    }
+
+    // The playable state, enough to rebuild the board on the other side after a reconnection
+    function netSnapshot() {
+      return {
+        phase: state.phase, rule: state.rule, turn: state.turn, points: state.points,
+        borneOff: state.borneOff, dice: state.dice, diceDisplay: state.diceDisplay,
+        rolled: state.rolled, openingRoll: state.openingRoll, openingStage: state.openingStage,
+        openingVals: state.openingVals, matchScore: state.matchScore, matchOver: state.matchOver,
+        lastWinner: state.lastWinner, names: state.names
+      };
+    }
+
+    function applyNetSnapshot(snap) {
+      if (!snap) return;
+      if (snap.rule) state.rule = snap.rule;
+      if (Array.isArray(snap.points) && snap.points.length === 24) state.points = snap.points;
+      if (snap.borneOff) state.borneOff = snap.borneOff;
+      state.turn = snap.turn || 1;
+      state.dice = Array.isArray(snap.dice) ? snap.dice : [];
+      state.diceDisplay = Array.isArray(snap.diceDisplay) ? snap.diceDisplay : [];
+      state.rolled = Boolean(snap.rolled);
+      state.openingRoll = Boolean(snap.openingRoll);
+      state.openingStage = snap.openingStage || null;
+      state.openingVals = snap.openingVals || { 1: null, 2: null };
+      if (snap.matchScore) state.matchScore = snap.matchScore;
+      state.matchOver = Boolean(snap.matchOver);
+      if (typeof snap.lastWinner === 'number') state.lastWinner = snap.lastWinner;
+      if (snap.names) state.names = { 1: snap.names[1] || '', 2: snap.names[2] || '' };
+      state.selectedPoint = null;
+      syncAllCheckersInstant();
+      updateHUD();
+      updateHighlights();
+      saveSessionState();
+    }
+
+    function sendRaw(payload) {
+      if (activeConn && activeConn.open) {
+        try { activeConn.send(payload); return true; } catch (_) { return false; }
+      }
+      return false;
+    }
+
+    function netFlushOutbox() {
+      if (!activeConn || !activeConn.open) return;
+      while (netOutbox.length) {
+        const payload = netOutbox.shift();
+        if (!sendRaw(payload)) { netOutbox.unshift(payload); break; }
+      }
+    }
+
+    function attachConn(conn, isHost, code) {
+      conn.on('open', () => {
+        netLastSeen = Date.now();
+        setNetDown(false);
+        // Anything typed or played while we were away goes out first, in order, then we
+        // re-announce ourselves so the other side can bring us up to date.
+        netFlushOutbox();
+        if (!isHost) {
+          sendRaw({ type: 'join', room: code, rejoin: state.phase === 'playing' });
+          startJoinRetry(code);
+        }
+      });
+      conn.on('data', (data) => {
+        netLastSeen = Date.now();
+        if (data && data.type === 'ping') { try { conn.send({ type: 'pong', t: data.t }); } catch (_) {} return; }
+        if (data && data.type === 'pong') return;
+        handleIncomingNetMessage(data, isHost, code);
+      });
+      conn.on('close', () => {
+        if (activeConn === conn) activeConn = null;
+        setNetDown(true);
+        netNextAttempt = Date.now() + 800;
+        setTimeout(connectPeer, 900);
+      });
+      conn.on('error', () => {
+        if (activeConn === conn) activeConn = null;
+        setNetDown(true);
+        netNextAttempt = Date.now() + 1200;
+        setTimeout(connectPeer, 1300);
+      });
+    }
+
+    let joinRetryTimer = null;
+    function stopJoinRetry() {
+      if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
+    }
+    function startJoinRetry(code) {
+      stopJoinRetry();
+      let tries = 0;
+      joinRetryTimer = setInterval(() => {
+        tries++;
+        if (!activeConn || !activeConn.open) { stopJoinRetry(); return; }
+        sendRaw({ type: 'join', room: code, rejoin: state.phase === 'playing' });
+        if (tries >= 40) stopJoinRetry();
+      }, 2500);
+    }
+
+    function openGuestConn(code) {
+      if (!activePeer || activePeer.destroyed || activePeer.disconnected) return;
+      if (netConnecting || (activeConn && activeConn.open)) return;
+      netConnecting = true;
+      let conn = null;
+      try { conn = activePeer.connect(peerIdForCode(code), { reliable: true }); } catch (_) {}
+      if (!conn) { netConnecting = false; netNextAttempt = Date.now() + 2000; return; }
+      activeConn = conn;
+      attachConn(conn, false, code);
+      setTimeout(() => { netConnecting = false; }, 5000);
+    }
+
+    function wirePeer(peer, code, isHost) {
+      peer.on('open', () => {
+        netStatus(isHost ? `كود الغرفة جاهز: ${code} — في انتظار دخول صاحبك...` : `جاري الاتصال بالغرفة ${code}...`);
+        if (!isHost) openGuestConn(code);
+      });
+      peer.on('disconnected', () => {
+        // Lost the signalling server (common when the app was in the background): re-register
+        // the same peer id so the room keeps its address.
+        setNetDown(true);
+        setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (_) {} }, 700);
+      });
+      peer.on('error', (err) => {
+        const kind = (err && err.type) || '';
+        if (kind === 'unavailable-id') {
+          // Our old socket may still hold the id: drop it and try again shortly.
+          try { peer.destroy(); } catch (_) {}
+          if (activePeer === peer) activePeer = null;
+          netNextAttempt = Date.now() + 2500;
+          setTimeout(connectPeer, 2600);
+        } else if (kind === 'peer-unavailable') {
+          netStatus(`الغرفة ${code} غير موجودة الآن — بجاري إعادة المحاولة...`);
+          netNextAttempt = Date.now() + 2500;
+          if (!isHost) setTimeout(connectPeer, 2600);
+        } else if (kind === 'network' || kind === 'server-error' || kind === 'socket-error' || kind === 'socket-closed') {
+          setNetDown(true);
+          netNextAttempt = Date.now() + 2000;
+          setTimeout(connectPeer, 2100);
+        } else {
+          netStatus(`كود الغرفة: ${code} — جاري المزامنة المحلية (للإنترنت تأكد من الاتصال)`);
+        }
+      });
+      if (isHost) {
+        peer.on('connection', (conn) => {
+          activeConn = conn;
+          attachConn(conn, true, code);
+        });
+      }
+    }
+
+    // Called on a timer and whenever the page comes back to the foreground.
+    function connectPeer() {
+      if (!state.roomCode || state.mode !== 'online') return;
+      if (typeof Peer === 'undefined') return;
+      if (activeConn && activeConn.open) return;
+      if (Date.now() < netNextAttempt) return;
+      const code = state.roomCode;
+      const isHost = state.myOnlinePlayer === 1;
+      if (!activePeer || activePeer.destroyed) {
+        try {
+          activePeer = isHost ? new Peer(peerIdForCode(code)) : new Peer();
+        } catch (_) {
+          netNextAttempt = Date.now() + 2500;
+          return;
+        }
+        wirePeer(activePeer, code, isHost);
+        netNextAttempt = Date.now() + 1500;
+        return;
+      }
+      if (activePeer.disconnected) {
+        try { activePeer.reconnect(); } catch (_) {}
+        netNextAttempt = Date.now() + 1500;
+        return;
+      }
+      if (!isHost) openGuestConn(code);
+      netNextAttempt = Date.now() + 1500;
+    }
+
+    function netTick() {
+      if (!state.roomCode || state.mode !== 'online') return;
+      if (activeConn && activeConn.open) {
+        // A suspended phone can leave a channel that still says "open" but is dead.
+        if (Date.now() - netLastSeen > 22000) {
+          try { activeConn.close(); } catch (_) {}
+          activeConn = null;
+          setNetDown(true);
+          netNextAttempt = 0;
+          connectPeer();
+          return;
+        }
+        sendRaw({ type: 'ping', room: state.roomCode, t: Date.now() });
+        return;
+      }
+      connectPeer();
+    }
+
+    function startNetWatch() {
+      if (netTickTimer) return;
+      netTickTimer = setInterval(netTick, 2500);
+      window.addEventListener('online', () => { netNextAttempt = 0; connectPeer(); netTick(); });
+      window.addEventListener('focus', () => { netNextAttempt = 0; connectPeer(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { netNextAttempt = 0; connectPeer(); netTick(); }
+      });
+    }
+
     function attachChannel(code, isHost) {
       if (activeConn) { try { activeConn.close(); } catch (_) {} activeConn = null; }
       if (activePeer) { try { activePeer.destroy(); } catch (_) {} activePeer = null; }
@@ -2524,6 +2767,10 @@
 
       state.roomCode = code;
       state.myOnlinePlayer = isHost ? 1 : 2;
+      netOutbox.length = 0;
+      netConnecting = false;
+      netNextAttempt = 0;
+      netLastSeen = Date.now();
       const statusEl = document.getElementById('room-status');
 
       // Unified sender wrapper compatible with all existing `state.bc.postMessage(...)` calls
@@ -2538,50 +2785,20 @@
         close: () => { if (rawBC) rawBC.close(); }
       };
 
+      startNetWatch();
+
       // Cross-device WebRTC connection via PeerJS
       if (typeof Peer === 'undefined') {
         statusEl.textContent = `كود الغرفة: ${code} (وضع الشبكة المحلية جاهز)`;
         return;
       }
-
       const hostPeerId = peerIdForCode(code);
       try {
         activePeer = isHost ? new Peer(hostPeerId) : new Peer();
-        activePeer.on('open', () => {
-          if (isHost) {
-            statusEl.textContent = `كود الغرفة جاهز: ${code} — في انتظار دخول صاحبك...`;
-          } else {
-            statusEl.textContent = `جاري الاتصال بالغرفة ${code}...`;
-            const conn = activePeer.connect(hostPeerId, { reliable: true });
-            activeConn = conn;
-            conn.on('open', () => {
-              statusEl.textContent = `تم الاتصال بالغرفة ${code}! جاري البدء...`;
-              sendNetMessage({ type: 'join', room: code });
-            });
-            conn.on('data', (data) => handleIncomingNetMessage(data, false, code));
-            conn.on('close', () => showToast('انقطع الاتصال بصاحبك'));
-            conn.on('error', () => { statusEl.textContent = 'تعذر الاتصال بالغرفة، تأكد من الكود والإنترنت'; });
-          }
-        });
-        if (isHost) {
-          activePeer.on('connection', (conn) => {
-            activeConn = conn;
-            conn.on('data', (data) => handleIncomingNetMessage(data, true, code));
-            conn.on('close', () => showToast('انقطع الاتصال بصاحبك'));
-          });
-        }
-        activePeer.on('error', (err) => {
-          const kind = (err && err.type) || '';
-          if (kind === 'peer-unavailable') {
-            statusEl.textContent = `الغرفة ${code} غير موجودة الآن — تأكد أن صديقك فتح الغرفة بنفس الكود`;
-          } else if (kind === 'unavailable-id') {
-            statusEl.textContent = `الكود ${code} مستخدم الآن، اضغط إنشاء غرفة جديدة لكود آخر`;
-          } else {
-            statusEl.textContent = `كود الغرفة: ${code} — جاري استخدام المزامنة المحلية (للإنترنت تأكد من الاتصال)`;
-          }
-        });
+        wirePeer(activePeer, code, isHost);
       } catch (_) {
         statusEl.textContent = `كود الغرفة: ${code} — جاهز للربط`;
+        netNextAttempt = Date.now() + 2000;
       }
     }
 
@@ -3772,7 +3989,11 @@ ${link}`
     });
 
     // ==================== PERSISTENCE ACROSS SCREEN ROTATION ====================
+    // Nothing may be written to the saved session before the startup restore has read it,
+    // otherwise the first paint (lobby, no room) overwrites the match we were about to resume.
+    let sessionReady = false;
     function saveSessionState() {
+      if (!sessionReady) return;
       try {
         const snap = {
           rule: state.rule,
@@ -3793,6 +4014,8 @@ ${link}`
           aiLevel: state.aiLevel,
           avatar: state.avatar,
           names: state.names,
+          roomCode: state.roomCode || null,
+          onlineRole: state.myOnlinePlayer === 1 ? 'host' : (state.myOnlinePlayer === 2 ? 'guest' : null),
           theme: currentThemeId
         };
         const json = JSON.stringify(snap);
@@ -3835,6 +4058,13 @@ ${link}`
         syncAllCheckersInstant();
         updateHUD();
         updateHighlights();
+        // Rejoin the online room we were in, so a suspend or a reload does not lose the match.
+        if (snap.mode === 'online' && snap.roomCode) {
+          state.roomCode = snap.roomCode;
+          state.myOnlinePlayer = snap.onlineRole === 'host' ? 1 : 2;
+          setModeBtn(modeOnline, 'online');
+          setTimeout(() => attachChannel(snap.roomCode, snap.onlineRole === 'host'), 400);
+        }
         return true;
       } catch (_) { return false; }
     }
@@ -4042,6 +4272,7 @@ ${link}`
       initBoard();
       state.phase = 'lobby';
     }
+    sessionReady = true;
     onResize();
 
     let lastTime = performance.now();
